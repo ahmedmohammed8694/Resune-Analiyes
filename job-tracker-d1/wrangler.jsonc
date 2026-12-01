@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "job-tracker-d1",
+  "name": "resune-analiyes",
   "main": "src/index.js",
   "compatibility_date": "2026-11-15",
   "d1_databases": [
