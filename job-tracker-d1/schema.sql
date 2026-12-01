@@ -22,6 +22,10 @@ CREATE TABLE applications (
   whatsapp_sent_status TEXT DEFAULT '',
   notes TEXT DEFAULT '',
   portal_category TEXT DEFAULT 'Indian Job',
+  batch_order INTEGER DEFAULT 0,
+  screening_qa_logs TEXT DEFAULT '',
+  country TEXT DEFAULT '',
+  application_data TEXT DEFAULT '',
   created_at TEXT DEFAULT (datetime('now')),
   updated_at TEXT DEFAULT (datetime('now'))
 );
