@@ -8,7 +8,7 @@ Before starting any job application session, **always ask the user**:
 
 - If **Indian** is selected → apply strictly on the **Indian Job Portals** list below.
 - If **International** is selected → apply strictly on the **International Job Portals** list below.
-- In Google Sheet `Job_Tracker` (`portal_category` column `U`), log every row as either `Indian Job` or `International Job`.
+- In Cloudflare D1 (`https://resune-analiyes.jobs-4b5.workers.dev` via `POST /api/applications`) and Google Sheet `Job_Tracker` (`portal_category` column `U`), log every row as either `Indian Job` or `International Job`.
 
 ---
 
