@@ -1,21 +1,21 @@
 # Full Job Auto-Apply Workflow
 
 ## 1. Startup & Mode Selection Gate (Mandatory)
-Before starting any job application session, **always ask the user**:
+Use the mode the user explicitly requests. If no mode is specified, ask:
 > **Which job portals should we apply on today?**
 > 1. **Indian Job Portals** (Indian portals only)
 > 2. **International Job Portals** (International portals only — specify target country/region or All)
 
 - If **Indian** is selected → apply strictly on the **Indian Job Portals** list below.
-- If **International** is selected → apply strictly on the **International Job Portals** list below.
+- If the user asks to apply for **International** jobs, follow Section 4 in order. If the user names specific countries or regions, run only those entries in the order shown.
 - In Cloudflare D1 (`https://resune-analiyes.jobs-4b5.workers.dev` via `POST /api/applications`) and Google Sheet `Job_Tracker` (`portal_category` column `U`), log every row as either `Indian Job` or `International Job`.
 
 ---
 
 ## 2. PC Control, Resume Uploading & Chrome Access Rules
-- **Resume Uploading:** Take full PC control to prepare, tailor, and upload `Resume_Updated.pdf` (ask user approval only if a new skill, command, or system/MCP setting needs to be changed).
+- **Resume Uploading:** Use `Resume_Updated.pdf` as the source résumé. For international applications, prepare and upload the country-specific résumé described in Section 4.
 - **Google Chrome Remote Debugging:** Obtain Chrome remote debugging approval via `chrome://inspect/#remote-debugging` (`--autoConnect`) every time.
-- **Candidate Profile Integrity:** Use Mohammed Ahmed's verified resume details (`Iamneo.ai`, `Turito Inc.`, `Vedantu Innovations Pvt. Ltd.`, `Destination Insurance Web Aggregators`, `Tata Business Support Services`; `7 LPA -> 8 LPA`; Immediate Joiner; `MCA 2020`; `+91-9014008694`; `ahmed.mohammed8694@gmail.com`; `https://www.linkedin.com/in/ma8694`). Update every portal's profile to match `Resume_Updated.docx` / `Resume_Updated.pdf` before applying.
+- **Candidate Profile Integrity:** Use `Resume_Updated.pdf` for Mohammed Ahmed's profile and application details. Ask the user for any required detail missing from the résumé. Use the international signup and phone details in Section 4 for the relevant fields.
 
 ---
 
@@ -38,55 +38,25 @@ Before starting any job application session, **always ask the user**:
 
 ---
 
-## 4. International Job Portals List
+## 4. International Job Application Workflow
 
-### Global (Use for Every Country)
-- **LinkedIn:** Best option for Client Relationship, Account Management, and Customer Success roles. Set location filter to target country and turn on "Open to Work" for recruiters.
-- **Indeed:** Use country-specific versions (`sg.indeed.com`, `jp.indeed.com`, `ae.indeed.com`, etc.).
-- **Glassdoor:** Use for salary checks and company reviews.
+When the user asks to apply internationally, work through the table from top to bottom, one entry at a time. A full run targets **35 submitted applications**, with **five per row** across its listed portals. Global is a separate batch. The Gulf countries share one batch.
 
-### Singapore
-- **MyCareersFuture** (official government portal — employers must advertise here before hiring foreigners on an Employment Pass)
-- **JobStreet / JobsDB**, **Glints**, **FastJobs**
+| Country or region | Application target | Portals |
+|---|---:|---|
+| Global | 5 | LinkedIn, Indeed, Glassdoor |
+| Singapore | 5 | MyCareersFuture, JobStreet, JobsDB, FastJobs |
+| Malaysia | 5 | JobStreet Malaysia, Hiredly, Maukerja, Indeed Malaysia |
+| Indonesia | 5 | JobStreet Indonesia, Kalibrr |
+| Japan | 5 | LinkedIn, Wantedly, GaijinPot Jobs, Daijob, CareerCross, Japan Dev, TokyoDev |
+| Luxembourg | 5 | Jobs.lu, Moovijob, ADEM, EURES, LinkedIn |
+| Gulf countries (UAE, Saudi Arabia, Qatar, Kuwait, Oman, Bahrain) | 5 | Bayt, NaukriGulf, GulfTalent, LinkedIn, Indeed, Dubizzle Jobs (UAE), Qatar Living Jobs (Qatar) |
 
-### Malaysia
-- **JobStreet Malaysia** (largest portal)
-- **Hiredly**, **Maukerja**, **Indeed Malaysia**
+### Steps for each batch
 
-### Thailand
-- **JobsDB Thailand** (main portal)
-- **ThaiVisa job board** (small, expat roles)
-- *(Note: JobThai and JobsBKK are mostly Thai-language; focus on English-only IT, BPO, education, and international company roles.)*
-
-### Indonesia
-- **JobStreet Indonesia**, **Glints**, **Kalibrr**
-- *(Note: Karir.com and TopKarir are mostly local-language; foreigner hiring requires specific skills and company-sponsored work permit / KITAS.)*
-
-### Japan
-- **LinkedIn**, **Wantedly**
-- **GaijinPot Jobs** (English-friendly)
-- **Daijob**, **CareerCross** (bilingual roles)
-- **Japan Dev**, **TokyoDev** (tech roles only)
-- **Recruiters:** Robert Walters, Michael Page, Hays, Pasona
-- *(Note: Japanese JLPT N2+ is a big advantage for non-tech roles.)*
-
-### Luxembourg
-- **Jobs.lu**, **Moovijob** (main local portals)
-- **ADEM** (national employment agency), **EURES**
-- **LinkedIn** (strong for finance, banking, and IT)
-- *(Note: Requires employer sponsorship via EU Blue Card or highly-skilled worker permit.)*
-
-### Gulf Countries (UAE, Saudi Arabia, Qatar, Kuwait, Oman, Bahrain)
-- **Bayt** (largest Gulf portal)
-- **NaukriGulf**
-- **GulfTalent** (mid to senior professionals)
-- **Dubizzle Jobs** (UAE only)
-- **LinkedIn** & **Indeed** (strong in UAE and Saudi Arabia)
-- **Qatar Living Jobs** (Qatar only)
-
-### International Application Rules & Tips
-1. **Avoid scams:** Genuine employers never charge for visas, interviews, or "job guarantees." Verify agents on India's **eMigrate** portal.
-2. **Tailor CV per country:** Gulf & Southeast Asia accept a 1–2 page CV with photo & nationality; Japan uses Japanese formats; Luxembourg follows European CV style.
-3. **Keywords:** `"Account Manager"`, `"Client Success Manager"`, `"Customer Success"`, `"Relationship Manager"` — highlight EdTech, SaaS, and retention metrics.
-4. **Visa sponsorship:** Filter/search for `"visa sponsorship"` or `"relocation support"`.
-5. **Go direct:** Check MNC official career pages directly before/alongside portals.
+1. Identify the actual destination country for each role. Before signing up on a portal for that country, check current local résumé conventions using reliable sources, such as public employment services and the portal's own guidance. Check language, length, layout, file type, and any employer-specific instructions.
+2. Create a country-specific résumé from `Resume_Updated.pdf` and save it under a country-specific filename. Use verified details from the source résumé and tailor the presentation to local conventions. Ask the user for any required information missing from the résumé before filling that field or submitting the affected application. Prepare the résumé for the destination country even when the listing appears in the Global or Gulf batch.
+3. For first-time signup, use **Continue with Google** with `mdahmed08061994@gmail.com`. Use `+91-9014008694` for phone fields. Use the existing account on return visits. If Google signup is unavailable or the portal rejects the phone number, report the blocker and continue with another listed portal where possible.
+4. Upload the résumé for the destination country to the portal profile or application form. Look for relevant roles such as Account Manager, Client Success Manager, Customer Success, and Relationship Manager. Check eligibility and look for visa sponsorship or relocation support where needed. Skip listings that request payment for an interview, visa, or job guarantee.
+5. Check the application tracker and portal history for duplicates. Submit eligible applications through jobs sourced from the listed portals, including employer career pages reached through those listings. Count each confirmed submission once, including across batches. Log each submission as `International Job` in Cloudflare D1 and the Google Sheet, as described in Section 1.
+6. Move to the next row after five confirmed submissions or after exhausting the viable listings and portals for the current row. Report the submitted count and any shortfall or blocker for each batch.
