@@ -16,13 +16,41 @@ export async function getGmailConfig(env) {
   const clientId = env.GMAIL_CLIENT_ID || await getSetting(env.DB, "gmail_client_id");
   const clientSecret = env.GMAIL_CLIENT_SECRET || await getSetting(env.DB, "gmail_client_secret");
   const refreshToken = env.GMAIL_REFRESH_TOKEN || await getSetting(env.DB, "gmail_refresh_token");
+  const bridgeUrl = env.GMAIL_BRIDGE_URL || await getSetting(env.DB, "gmail_bridge_url");
   const accountEmail = (await getSetting(env.DB, "gmail_account_email")) || "mdahmed08061994@gmail.com";
   return {
     clientId: String(clientId || "").trim(),
     clientSecret: String(clientSecret || "").trim(),
     refreshToken: String(refreshToken || "").trim(),
+    bridgeUrl: String(bridgeUrl || "").trim(),
     accountEmail
   };
+}
+
+export async function fetchEmailsViaBridge(bridgeUrl, { mode = "incremental", maxResults = 25 } = {}) {
+  const u = new URL(bridgeUrl);
+  u.searchParams.set("action", "scan");
+  u.searchParams.set("mode", mode);
+  u.searchParams.set("max", String(maxResults));
+  const res = await fetch(u.toString(), { method: "GET" });
+  const data = await res.json();
+  if (!res.ok || !data.ok) {
+    throw new Error(data.error || "Failed to fetch emails from Gmail Apps Script Bridge");
+  }
+  return Array.isArray(data.emails) ? data.emails : [];
+}
+
+export async function sendReplyViaBridge(bridgeUrl, { to, subject, bodyText, threadId }) {
+  const res = await fetch(bridgeUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "send", to, subject, bodyText, threadId })
+  });
+  const data = await res.json();
+  if (!res.ok || !data.ok) {
+    throw new Error(data.error || "Failed to send reply via Gmail Apps Script Bridge");
+  }
+  return data;
 }
 
 export function buildGmailAuthUrl(clientId, redirectUri, state = "resune_analiyes_gmail") {

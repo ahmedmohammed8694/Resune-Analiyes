@@ -5,7 +5,8 @@ import {
 } from "./email_engine.js";
 import {
   getSetting, setSetting, getGmailConfig, buildGmailAuthUrl,
-  exchangeCodeForTokens, getAccessToken, fetchGmailMessages, sendGmailReply
+  exchangeCodeForTokens, getAccessToken, fetchGmailMessages, sendGmailReply,
+  fetchEmailsViaBridge, sendReplyViaBridge
 } from "./gmail_api.js";
 
 let EMAIL_TABLES_READY = false;
@@ -81,8 +82,8 @@ async function checkCrossSourceDuplicate(db, job) {
   // 2. Check existing portal `applications` table (cross-source duplicate detection)
   const { results: portalApps } = await db.prepare(
     `SELECT id, job_id_hash, company_name, job_title, location, job_url FROM applications
-     WHERE LOWER(company_name) = ? OR (job_url != '' AND LOWER(job_url) LIKE ?)`
-  ).bind(comp, normUrl ? `%${normUrl.slice(0, 60)}%` : "__none__").all();
+     WHERE LOWER(company_name) = ? OR (job_url != '' AND LOWER(job_url) = ?)`
+  ).bind(comp, normUrl || "__none__").all();
 
   for (const app of portalApps || []) {
     const appUrl = normalizeUrl(app.job_url);
@@ -322,10 +323,18 @@ export async function processEmailBatch(env, emails, runType = "Manual Scan") {
 export async function runScheduledEmailSync(env, runType = "Scheduled 30m") {
   try {
     await ensureEmailTables(env.DB);
-    const { accessToken } = await getAccessToken(env);
-    const lastSync = await getSetting(env.DB, "last_email_sync_at");
-    const q = lastSync ? "newer_than:2d" : "newer_than:30d";
-    const msgs = await fetchGmailMessages(accessToken, { query: q, maxResults: 25 });
+    const cfg = await getGmailConfig(env);
+    let msgs = [];
+    if (cfg.clientId && cfg.clientSecret && cfg.refreshToken) {
+      const { accessToken } = await getAccessToken(env);
+      const lastSync = await getSetting(env.DB, "last_email_sync_at");
+      const q = lastSync ? "newer_than:2d" : "newer_than:30d";
+      msgs = await fetchGmailMessages(accessToken, { query: q, maxResults: 25 });
+    } else if (cfg.bridgeUrl) {
+      msgs = await fetchEmailsViaBridge(cfg.bridgeUrl, { mode: "incremental", maxResults: 25 });
+    } else {
+      throw new Error("Gmail connection not configured. Connect Gmail OAuth or set Gmail Apps Script Bridge URL in Settings.");
+    }
     return await processEmailBatch(env, msgs, runType);
   } catch (e) {
     await env.DB.prepare(
@@ -393,9 +402,11 @@ export async function handleEmailRoutes(request, env, url) {
     };
 
     const cfg = await getGmailConfig(env);
+    const gmailMode = (cfg.clientId && cfg.clientSecret && cfg.refreshToken) ? "OAuth" : (cfg.bridgeUrl ? "Apps Script" : "");
     return json({
       ok: true,
-      gmailConnected: Boolean(cfg.clientId && cfg.clientSecret && cfg.refreshToken),
+      gmailConnected: Boolean(gmailMode),
+      gmailMode,
       gmailAccount: cfg.accountEmail,
       metrics,
       recentLogs: logRows.results || []
@@ -492,10 +503,11 @@ export async function handleEmailRoutes(request, env, url) {
     return json({
       ok: true,
       settings: safe,
-      gmailConfigured: Boolean(cfg.clientId && cfg.clientSecret && cfg.refreshToken),
+      gmailConfigured: Boolean((cfg.clientId && cfg.clientSecret && cfg.refreshToken) || cfg.bridgeUrl),
       hasClientId: Boolean(cfg.clientId),
       hasClientSecret: Boolean(cfg.clientSecret),
       hasRefreshToken: Boolean(cfg.refreshToken),
+      hasBridgeUrl: Boolean(cfg.bridgeUrl),
       availableResumes: AVAILABLE_RESUMES,
       candidateProfile: CANDIDATE_PROFILE,
       lifecycleStatuses: LIFECYCLE_STATUSES
@@ -507,7 +519,7 @@ export async function handleEmailRoutes(request, env, url) {
     const allowed = [
       "min_ats_score", "daily_limit", "followup_interval_days", "scan_interval_minutes",
       "daily_scan_time_ist", "auto_scan_enabled", "require_approval_before_send",
-      "gmail_account_email", "gmail_client_id", "gmail_client_secret", "gmail_refresh_token"
+      "gmail_account_email", "gmail_client_id", "gmail_client_secret", "gmail_refresh_token", "gmail_bridge_url"
     ];
     for (const k of allowed) {
       if (body[k] !== undefined && String(body[k]).trim() !== "") {
@@ -520,9 +532,23 @@ export async function handleEmailRoutes(request, env, url) {
   if (path === "/api/email/scan" && request.method === "POST") {
     const body = await request.json().catch(() => ({}));
     const mode = body.mode || "incremental";
-    const { accessToken } = await getAccessToken(env);
-    const query = mode === "historical" ? "newer_than:90d" : "newer_than:3d";
-    const msgs = await fetchGmailMessages(accessToken, { query, maxResults: Number(body.maxResults || 25) });
+    const maxResults = Number(body.maxResults || 25);
+    const cfg = await getGmailConfig(env);
+
+    let msgs = [];
+    if (cfg.clientId && cfg.clientSecret && cfg.refreshToken) {
+      const { accessToken } = await getAccessToken(env);
+      const query = mode === "historical" ? "newer_than:90d" : "newer_than:3d";
+      msgs = await fetchGmailMessages(accessToken, { query, maxResults });
+    } else if (cfg.bridgeUrl) {
+      msgs = await fetchEmailsViaBridge(cfg.bridgeUrl, { mode, maxResults });
+    } else {
+      return json({
+        ok: false,
+        needsSetup: true,
+        error: "Gmail connection not configured yet. Add your Gmail Apps Script Bridge URL (recommended, 1-minute setup) or Google OAuth credentials in Settings."
+      }, 400);
+    }
     const summary = await processEmailBatch(env, msgs, mode === "historical" ? "Historical Scan" : "Manual Scan");
     return json(summary);
   }
@@ -601,13 +627,26 @@ export async function handleEmailRoutes(request, env, url) {
 
       const finalBody = body.reply_body || reply.reply_body;
       const finalSubj = body.subject || reply.subject;
-      const { accessToken } = await getAccessToken(env);
-      const sent = await sendGmailReply(accessToken, {
-        to: reply.recipient_email,
-        subject: finalSubj,
-        bodyText: finalBody,
-        threadId: reply.thread_id
-      });
+      const cfg = await getGmailConfig(env);
+      let sent = {};
+      if (cfg.clientId && cfg.clientSecret && cfg.refreshToken) {
+        const { accessToken } = await getAccessToken(env);
+        sent = await sendGmailReply(accessToken, {
+          to: reply.recipient_email,
+          subject: finalSubj,
+          bodyText: finalBody,
+          threadId: reply.thread_id
+        });
+      } else if (cfg.bridgeUrl) {
+        sent = await sendReplyViaBridge(cfg.bridgeUrl, {
+          to: reply.recipient_email,
+          subject: finalSubj,
+          bodyText: finalBody,
+          threadId: reply.thread_id
+        });
+      } else {
+        return json({ ok: false, needsSetup: true, error: "Configure Gmail OAuth or Gmail Apps Script Bridge URL in Settings to send replies." }, 400);
+      }
 
       await db.prepare(
         `UPDATE email_replies SET reply_body = ?, subject = ?, reply_status = 'Email Sent',

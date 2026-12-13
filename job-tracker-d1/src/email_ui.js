@@ -193,7 +193,7 @@ async function loadEmailDashboard() {
   EMAIL_SETTINGS = settingsRes;
 
   const badge = document.getElementById('gmailStatusBadge');
-  badge.textContent = dashRes.gmailConnected ? ('Gmail Connected: ' + dashRes.gmailAccount) : 'Gmail OAuth Not Connected';
+  badge.textContent = dashRes.gmailConnected ? ('Gmail Connected (' + (dashRes.gmailMode || 'OAuth') + '): ' + dashRes.gmailAccount) : 'Gmail Setup Required (See Settings)';
   badge.style.color = dashRes.gmailConnected ? '#34d399' : '#fbbf24';
 
   const m = dashRes.metrics || {};
@@ -228,7 +228,7 @@ async function loadEmailDashboard() {
     ['Manual Action Required', m.manualActionRequired || 0]
   ];
   document.getElementById('emailKpiGrid').innerHTML = cards.map(([l, v]) =>
-    '<div class="kpi"><div class="lbl">' + esc(l) + '</div><div class="val">' + esc(v) + '</div></div>'
+    '<div class="kpi"><div class="lbl">' + esc(l) + '</div><div class="val">' + esc(String(v ?? 0)) + '</div></div>'
   ).join('');
 
   await Promise.all([loadEmailJobs(), loadEmailAuxData()]);
@@ -328,19 +328,27 @@ function renderEmailSubView() {
   if (EMAIL_SUBTAB === 'Settings') {
     const s = EMAIL_SETTINGS?.settings || {};
     container.innerHTML =
-      '<div class="card"><h3>Email Automation &amp; Gmail OAuth Configuration</h3>' +
+      '<div class="card"><h3>Email Automation &amp; Gmail Connection Settings</h3>' +
+      '<div style="background:#0b1120;border:1px solid #1f2937;border-radius:8px;padding:12px;margin-bottom:14px;font-size:12.5px;line-height:1.5;">' +
+      '<strong>Quickest Way to Connect Gmail (No Google Cloud Console Needed):</strong><br/>' +
+      '1. Open <a href="https://script.google.com" target="_blank">script.google.com</a> signed in as <code>mdahmed08061994@gmail.com</code> → New Project.<br/>' +
+      '2. Click <b>Copy Apps Script Code</b> below, paste it into the editor, and click <b>Deploy → New deployment → Web app</b> (Execute as: <b>Me</b>, Who has access: <b>Anyone</b>).<br/>' +
+      '3. Paste the Web App URL into <b>Gmail Apps Script Bridge URL</b> below and click <b>Save Settings</b>.' +
+      '</div>' +
       '<div class="form-grid">' +
       '<div><label>Gmail Account</label><input id="esAccount" value="' + esc(s.gmail_account_email || 'mdahmed08061994@gmail.com') + '" /></div>' +
+      '<div class="full"><label>Gmail Apps Script Bridge URL (Recommended)</label><input id="esBridgeUrl" value="' + esc(s.gmail_bridge_url || '') + '" placeholder="https://script.google.com/macros/s/.../exec" /></div>' +
       '<div><label>Min ATS Score (%)</label><input id="esMinAts" type="number" value="' + esc(s.min_ats_score || 85) + '" /></div>' +
       '<div><label>Daily Application Limit</label><input id="esDailyLimit" type="number" value="' + esc(s.daily_limit || 25) + '" /></div>' +
       '<div><label>Follow-up Interval (Days)</label><input id="esFuDays" type="number" value="' + esc(s.followup_interval_days || 3) + '" /></div>' +
       '<div><label>Monitoring Interval (Minutes)</label><input id="esScanMin" type="number" value="' + esc(s.scan_interval_minutes || 30) + '" /></div>' +
       '<div><label>Daily Processing Time (IST)</label><input id="esDailyTime" value="' + esc(s.daily_scan_time_ist || '08:00') + '" /></div>' +
-      '<div><label>Gmail OAuth Client ID</label><input id="esClientId" placeholder="' + (EMAIL_SETTINGS?.hasClientId ? 'Configured' : 'Enter Google OAuth Client ID') + '" /></div>' +
-      '<div><label>Gmail OAuth Client Secret</label><input id="esClientSecret" type="password" placeholder="' + (EMAIL_SETTINGS?.hasClientSecret ? 'Configured (hidden)' : 'Enter Client Secret') + '" /></div>' +
+      '<div><label>Gmail OAuth Client ID (Optional)</label><input id="esClientId" placeholder="' + (EMAIL_SETTINGS?.hasClientId ? 'Configured' : 'Enter Google OAuth Client ID') + '" /></div>' +
+      '<div><label>Gmail OAuth Client Secret (Optional)</label><input id="esClientSecret" type="password" placeholder="' + (EMAIL_SETTINGS?.hasClientSecret ? 'Configured (hidden)' : 'Enter Client Secret') + '" /></div>' +
       '</div>' +
-      '<div style="display:flex;gap:10px;margin-top:14px;">' +
+      '<div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;">' +
       '<button class="btn btn-primary" onclick="saveEmailSettings()">Save Settings</button>' +
+      '<button class="btn" onclick="copyAppsScriptCode()">Copy Apps Script Code</button>' +
       '<button class="btn" onclick="connectGmailOAuth()">Authorize Gmail OAuth</button>' +
       '</div></div>';
     return;
@@ -410,9 +418,57 @@ async function scanEmailsNow(mode) {
   const res = await fetch('/api/email/scan', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode })
   }).then(r => r.json());
-  if (!res.ok) { alert('Scan notice: ' + (res.error || 'Unknown error')); return; }
+  if (!res.ok) {
+    if (res.needsSetup) {
+      switchEmailSubTab('Settings');
+    }
+    alert('Gmail Setup Required: ' + (res.error || 'Unknown error'));
+    return;
+  }
   alert('Scan complete! Scanned: ' + res.emailsScanned + ', Job Emails: ' + res.jobEmailsFound + ', Extracted: ' + res.jobsExtracted + ', Duplicates skipped: ' + res.duplicatesSkipped);
   loadEmailDashboard();
+}
+
+function copyAppsScriptCode() {
+  const code = [
+    'function doGet(e) {',
+    '  var mode = (e && e.parameter && e.parameter.mode) || "incremental";',
+    '  var max = Number((e && e.parameter && e.parameter.max) || 25);',
+    '  var q = mode === "historical" ? "newer_than:90d" : "newer_than:3d";',
+    '  var threads = GmailApp.search(q, 0, max);',
+    '  var emails = [];',
+    '  threads.forEach(function(t) {',
+    '    var msgs = t.getMessages();',
+    '    var m = msgs[msgs.length - 1];',
+    '    var dt = m.getDate();',
+    '    var from = m.getFrom();',
+    '    var em = (from.match(/<([^>]+)>/) || [])[1] || from;',
+    '    emails.push({',
+    '      email_id: m.getId(),',
+    '      thread_id: t.getId(),',
+    '      received_date: Utilities.formatDate(dt, "Asia/Kolkata", "yyyy-MM-dd"),',
+    '      received_time: Utilities.formatDate(dt, "Asia/Kolkata", "HH:mm:ss"),',
+    '      received_at: dt.toISOString(),',
+    '      sender_name: from.replace(/<[^>]+>/, "").replace(/"/g, "").trim(),',
+    '      sender_email: em.trim(),',
+    '      subject: m.getSubject(),',
+    '      body_text: m.getPlainBody().slice(0, 6000)',
+    '    });',
+    '  });',
+    '  return ContentService.createTextOutput(JSON.stringify({ ok: true, emails: emails })).setMimeType(ContentService.MimeType.JSON);',
+    '}',
+    'function doPost(e) {',
+    '  var d = JSON.parse(e.postData.contents || "{}");',
+    '  if (d.action === "send" && d.to && d.bodyText) {',
+    '    if (d.threadId) { GmailApp.getThreadById(d.threadId).reply(d.bodyText); }',
+    '    else { GmailApp.sendEmail(d.to, d.subject || "Application", d.bodyText); }',
+    '    return ContentService.createTextOutput(JSON.stringify({ ok: true, id: "gas_" + Date.now() })).setMimeType(ContentService.MimeType.JSON);',
+    '  }',
+    '  return ContentService.createTextOutput(JSON.stringify({ ok: false, error: "Invalid action" })).setMimeType(ContentService.MimeType.JSON);',
+    '}'
+  ].join('\\n');
+  navigator.clipboard.writeText(code);
+  alert('Apps Script code copied! Paste it in script.google.com, deploy as Web App (Anyone), and paste the URL in Settings.');
 }
 
 async function connectGmailOAuth() {
@@ -424,6 +480,7 @@ async function connectGmailOAuth() {
 async function saveEmailSettings() {
   const payload = {
     gmail_account_email: document.getElementById('esAccount').value,
+    gmail_bridge_url: document.getElementById('esBridgeUrl').value,
     min_ats_score: document.getElementById('esMinAts').value,
     daily_limit: document.getElementById('esDailyLimit').value,
     followup_interval_days: document.getElementById('esFuDays').value,
