@@ -1,5 +1,7 @@
 import { handleEmailRoutes, runScheduledEmailSync } from "./email_routes.js";
 import { EMAIL_TAB_HTML, EMAIL_TAB_SCRIPT } from "./email_ui.js";
+import { handleWhatsAppRoutes } from "./whatsapp_routes.js";
+import { WHATSAPP_TAB_HTML, WHATSAPP_TAB_SCRIPT } from "./whatsapp_ui.js";
 
 export default {
   async scheduled(event, env, ctx) {
@@ -24,6 +26,11 @@ export default {
     try {
       if (path.startsWith("/api/email/")) {
         const res = await handleEmailRoutes(request, env, url);
+        if (res) return res;
+      }
+
+      if (path.startsWith("/api/whatsapp")) {
+        const res = await handleWhatsAppRoutes(request, env, url);
         if (res) return res;
       }
 
@@ -494,6 +501,7 @@ const HTML_APP = `<!DOCTYPE html>
     <button class="tab-btn active" onclick="switchTab('dashboard', this)">Analytics Dashboard</button>
     <button class="tab-btn" onclick="switchTab('data', this)">Data View &amp; Edit</button>
     <button class="tab-btn" onclick="switchTab('emails', this)">Emails Job data</button>
+    <button class="tab-btn" onclick="switchTab('whatsapp', this)">WhatsApp Jobs Apply</button>
   </div>
 </header>
 
@@ -614,6 +622,7 @@ const HTML_APP = `<!DOCTYPE html>
     </div>
   </section>
   ${EMAIL_TAB_HTML}
+  ${WHATSAPP_TAB_HTML}
 </div>
 
 <div class="modal-bg" id="editModal">
@@ -677,9 +686,12 @@ function switchTab(tab, btn) {
   document.getElementById('secDashboard').classList.toggle('hidden', tab !== 'dashboard');
   document.getElementById('secData').classList.toggle('hidden', tab !== 'data');
   document.getElementById('secEmails').classList.toggle('hidden', tab !== 'emails');
-  document.querySelector('.container > .filters').classList.toggle('hidden', tab === 'emails');
-  document.querySelector('.container > .toolbar').classList.toggle('hidden', tab === 'emails');
+  document.getElementById('secWhatsapp').classList.toggle('hidden', tab !== 'whatsapp');
+  const hideTop = tab === 'emails' || tab === 'whatsapp';
+  document.querySelector('.container > .filters').classList.toggle('hidden', hideTop);
+  document.querySelector('.container > .toolbar').classList.toggle('hidden', hideTop);
   if (tab === 'emails') loadEmailDashboard();
+  if (tab === 'whatsapp') loadWaDashboard();
 }
 
 function getQuery() {
@@ -1077,6 +1089,7 @@ function esc(s) {
 }
 
 ${EMAIL_TAB_SCRIPT}
+${WHATSAPP_TAB_SCRIPT}
 
 loadAll();
 </script>
