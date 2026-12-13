@@ -8,6 +8,25 @@ import {
   exchangeCodeForTokens, getAccessToken, fetchGmailMessages, sendGmailReply
 } from "./gmail_api.js";
 
+let EMAIL_TABLES_READY = false;
+
+export async function ensureEmailTables(db) {
+  if (EMAIL_TABLES_READY) return;
+  const stmts = [
+    `CREATE TABLE IF NOT EXISTS email_inbox (id INTEGER PRIMARY KEY AUTOINCREMENT, email_id TEXT UNIQUE NOT NULL, thread_id TEXT NOT NULL DEFAULT '', received_date TEXT NOT NULL DEFAULT '', received_time TEXT NOT NULL DEFAULT '', received_at TEXT NOT NULL DEFAULT '', sender_name TEXT DEFAULT '', sender_email TEXT DEFAULT '', subject TEXT DEFAULT '', email_category TEXT DEFAULT 'Other', is_job_related INTEGER DEFAULT 0, body_text TEXT DEFAULT '', body_html TEXT DEFAULT '', gmail_link TEXT DEFAULT '', processed INTEGER DEFAULT 0, error_details TEXT DEFAULT '', created_at TEXT DEFAULT (datetime('now')), updated_at TEXT DEFAULT (datetime('now')))`,
+    `CREATE TABLE IF NOT EXISTS email_jobs (id INTEGER PRIMARY KEY AUTOINCREMENT, email_inbox_id INTEGER NOT NULL, email_id TEXT NOT NULL, thread_id TEXT DEFAULT '', job_hash TEXT UNIQUE NOT NULL, company_name TEXT DEFAULT '', job_role TEXT DEFAULT '', job_location TEXT DEFAULT '', work_mode TEXT DEFAULT '', experience_required TEXT DEFAULT '', salary_offered TEXT DEFAULT '', required_skills TEXT DEFAULT '', job_description TEXT DEFAULT '', job_source TEXT DEFAULT 'Email', job_portal_name TEXT DEFAULT 'Direct Email', job_portal_link TEXT DEFAULT '', direct_apply_link TEXT DEFAULT '', application_deadline TEXT DEFAULT '', hr_name TEXT DEFAULT '', hr_email TEXT DEFAULT '', hr_mobile TEXT DEFAULT '', eligibility_status TEXT DEFAULT 'Under Review', eligibility_reason TEXT DEFAULT '', ats_score REAL DEFAULT 0, matching_skills TEXT DEFAULT '', missing_skills TEXT DEFAULT '', recommended_resume TEXT DEFAULT 'Resume_Updated.pdf', duplicate_status TEXT DEFAULT 'Unique', linked_application_id INTEGER DEFAULT NULL, status TEXT DEFAULT 'Job Extracted', remarks TEXT DEFAULT '', created_at TEXT DEFAULT (datetime('now')), updated_at TEXT DEFAULT (datetime('now')))`,
+    `CREATE TABLE IF NOT EXISTS email_job_applications (id INTEGER PRIMARY KEY AUTOINCREMENT, email_job_id INTEGER UNIQUE NOT NULL, email_inbox_id INTEGER NOT NULL, opportunity_source TEXT DEFAULT 'Email', application_method TEXT DEFAULT 'Direct Email', application_status TEXT DEFAULT 'Pending Approval', application_date TEXT DEFAULT '', application_reference_id TEXT DEFAULT '', approval_status TEXT DEFAULT 'Pending Approval', recruiter_response TEXT DEFAULT '', interview_status TEXT DEFAULT '', interview_date TEXT DEFAULT '', direct_email_link TEXT DEFAULT '', direct_whatsapp_link TEXT DEFAULT '', error_details TEXT DEFAULT '', remarks TEXT DEFAULT '', created_at TEXT DEFAULT (datetime('now')), updated_at TEXT DEFAULT (datetime('now')))`,
+    `CREATE TABLE IF NOT EXISTS email_replies (id INTEGER PRIMARY KEY AUTOINCREMENT, email_job_id INTEGER NOT NULL, email_inbox_id INTEGER NOT NULL, thread_id TEXT DEFAULT '', recipient_name TEXT DEFAULT '', recipient_email TEXT DEFAULT '', subject TEXT DEFAULT '', reply_body TEXT DEFAULT '', reply_type TEXT DEFAULT 'Direct job opportunity', attachments_json TEXT DEFAULT '[]', reply_status TEXT DEFAULT 'Reply Drafted', sent_at TEXT DEFAULT '', gmail_sent_id TEXT DEFAULT '', error_details TEXT DEFAULT '', created_at TEXT DEFAULT (datetime('now')), updated_at TEXT DEFAULT (datetime('now')))`,
+    `CREATE TABLE IF NOT EXISTS email_job_documents (id INTEGER PRIMARY KEY AUTOINCREMENT, email_job_id INTEGER UNIQUE NOT NULL, selected_resume TEXT DEFAULT 'Resume_Updated.pdf', customised_resume_name TEXT DEFAULT '', customised_resume_content TEXT DEFAULT '', cover_letter_content TEXT DEFAULT '', ats_report_json TEXT DEFAULT '{}', created_at TEXT DEFAULT (datetime('now')), updated_at TEXT DEFAULT (datetime('now')))`,
+    `CREATE TABLE IF NOT EXISTS email_followups (id INTEGER PRIMARY KEY AUTOINCREMENT, email_job_id INTEGER NOT NULL, email_application_id INTEGER DEFAULT NULL, followup_number INTEGER DEFAULT 1, followup_date TEXT NOT NULL, followup_status TEXT DEFAULT 'Pending Approval', followup_subject TEXT DEFAULT '', followup_body TEXT DEFAULT '', stopped_reason TEXT DEFAULT '', approved_at TEXT DEFAULT '', sent_at TEXT DEFAULT '', created_at TEXT DEFAULT (datetime('now')), updated_at TEXT DEFAULT (datetime('now')))`,
+    `CREATE TABLE IF NOT EXISTS email_application_history (id INTEGER PRIMARY KEY AUTOINCREMENT, email_job_id INTEGER NOT NULL, email_application_id INTEGER DEFAULT NULL, old_status TEXT DEFAULT '', new_status TEXT NOT NULL, reason TEXT DEFAULT '', actor TEXT DEFAULT 'System', created_at TEXT DEFAULT (datetime('now')))`,
+    `CREATE TABLE IF NOT EXISTS email_processing_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, run_type TEXT NOT NULL DEFAULT 'Manual Scan', status TEXT NOT NULL DEFAULT 'Success', emails_scanned INTEGER DEFAULT 0, job_emails_found INTEGER DEFAULT 0, jobs_extracted INTEGER DEFAULT 0, duplicates_skipped INTEGER DEFAULT 0, errors_count INTEGER DEFAULT 0, details TEXT DEFAULT '', started_at TEXT DEFAULT (datetime('now')), finished_at TEXT DEFAULT (datetime('now')))`,
+    `CREATE TABLE IF NOT EXISTS email_settings (key TEXT PRIMARY KEY, value TEXT DEFAULT '', updated_at TEXT DEFAULT (datetime('now')))`
+  ];
+  await db.batch(stmts.map(s => db.prepare(s)));
+  EMAIL_TABLES_READY = true;
+}
+
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -302,6 +321,7 @@ export async function processEmailBatch(env, emails, runType = "Manual Scan") {
 
 export async function runScheduledEmailSync(env, runType = "Scheduled 30m") {
   try {
+    await ensureEmailTables(env.DB);
     const { accessToken } = await getAccessToken(env);
     const lastSync = await getSetting(env.DB, "last_email_sync_at");
     const q = lastSync ? "newer_than:2d" : "newer_than:30d";
@@ -318,6 +338,7 @@ export async function runScheduledEmailSync(env, runType = "Scheduled 30m") {
 export async function handleEmailRoutes(request, env, url) {
   const path = url.pathname;
   const db = env.DB;
+  await ensureEmailTables(db);
 
   if (path === "/api/email/gmail/auth" && request.method === "GET") {
     const cfg = await getGmailConfig(env);
