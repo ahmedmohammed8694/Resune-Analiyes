@@ -182,6 +182,49 @@ export default {
         const companyTable = buildCompanyTable(rows);
         const resumeTable = buildResumeTable(rows);
 
+        // Multi-Channel BI Aggregation (Job Portals + Gmail + WhatsApp)
+        let channels = {
+          portalTotal: total,
+          emailTotal: 0, emailEligible: 0, emailApplied: 0, emailPending: 0, emailAvgAts: 0,
+          whatsappTotal: 0, whatsappEligible: 0, whatsappApplied: 0, whatsappEmailsSent: 0, whatsappMsgsSent: 0, whatsappAvgAts: 0
+        };
+        try {
+          const eRow = await env.DB.prepare(
+            `SELECT COUNT(*) total,
+                    SUM(CASE WHEN eligibility_status = 'Eligible' THEN 1 ELSE 0 END) elig,
+                    SUM(CASE WHEN status IN ('Applied','Email Sent','Application Confirmed') THEN 1 ELSE 0 END) applied,
+                    SUM(CASE WHEN status = 'Pending Approval' THEN 1 ELSE 0 END) pending,
+                    ROUND(AVG(ats_score), 1) avg_ats
+             FROM email_jobs`
+          ).first();
+          if (eRow) {
+            channels.emailTotal = eRow.total || 0;
+            channels.emailEligible = eRow.elig || 0;
+            channels.emailApplied = eRow.applied || 0;
+            channels.emailPending = eRow.pending || 0;
+            channels.emailAvgAts = Number(eRow.avg_ats || 0);
+          }
+        } catch { /* email_jobs may not exist in isolated test */ }
+        try {
+          const wRow = await env.DB.prepare(
+            `SELECT COUNT(*) total,
+                    SUM(CASE WHEN eligibility_status = 'Eligible' THEN 1 ELSE 0 END) elig,
+                    SUM(CASE WHEN application_status IN ('Applied','Email Sent','WhatsApp Sent') THEN 1 ELSE 0 END) applied,
+                    ROUND(AVG(ats_score), 1) avg_ats
+             FROM whatsapp_jobs`
+          ).first();
+          const wEm = await env.DB.prepare(`SELECT COUNT(*) c FROM whatsapp_email_applications WHERE status = 'Sent'`).first();
+          const wMs = await env.DB.prepare(`SELECT COUNT(*) c FROM whatsapp_sent_messages WHERE status = 'Sent'`).first();
+          if (wRow) {
+            channels.whatsappTotal = wRow.total || 0;
+            channels.whatsappEligible = wRow.elig || 0;
+            channels.whatsappApplied = wRow.applied || 0;
+            channels.whatsappEmailsSent = wEm?.c || 0;
+            channels.whatsappMsgsSent = wMs?.c || 0;
+            channels.whatsappAvgAts = Number(wRow.avg_ats || 0);
+          }
+        } catch { /* whatsapp_jobs may not exist in isolated test */ }
+
         return json({
           ok: true,
           kpis: {
@@ -200,6 +243,7 @@ export default {
             whatsappSent,
             totalOutreachSent
           },
+          channels,
           byPlatform,
           byStatus,
           byMarket,
@@ -411,51 +455,62 @@ const HTML_APP = `<!DOCTYPE html>
 <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
 <style>
   :root {
-    --bg: #0b1120; --card: #111827; --border: #1f2937; --text: #f3f4f6;
-    --muted: #9ca3af; --accent: #38bdf8; --accent2: #818cf8; --ok: #34d399; --warn: #fbbf24; --danger: #f87171;
+    --bg: #070b14; --panel: rgba(15, 23, 42, 0.78); --card: rgba(17, 24, 39, 0.82);
+    --border: rgba(148, 163, 184, 0.16); --text: #f3f4f6; --muted: #94a3b8;
+    --accent: #38bdf8; --accent2: #818cf8; --ok: #34d399; --warn: #fbbf24; --danger: #f87171;
   }
   * { box-sizing: border-box; font-family: Inter, system-ui, -apple-system, sans-serif; }
-  body { margin: 0; background: var(--bg); color: var(--text); overflow-x: clip; }
+  body { margin: 0; background: radial-gradient(circle at top right, rgba(56,189,248,0.08), transparent 45%), var(--bg); color: var(--text); overflow-x: clip; }
   header {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-    padding: 14px 24px; border-bottom: 1px solid var(--border); background: #0f172a; gap: 12px;
+    padding: 14px 24px; border-bottom: 1px solid var(--border); background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(12px); gap: 12px; position: sticky; top: 0; z-index: 30;
   }
   header h1 { margin: 0; font-size: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
   .badge { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: rgba(56,189,248,0.15); color: var(--accent); border: 1px solid rgba(56,189,248,0.3); }
   .nav-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
   .tab-btn {
     padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border); background: var(--card);
-    color: var(--muted); cursor: pointer; font-weight: 600; font-size: 13px;
+    color: var(--muted); cursor: pointer; font-weight: 600; font-size: 13px; transition: all 0.15s ease;
   }
-  .tab-btn.active { background: var(--accent); color: #082f49; border-color: var(--accent); }
-  .container { max-width: 1480px; margin: 0 auto; padding: 18px 20px; }
+  .tab-btn:hover { border-color: rgba(56,189,248,0.4); color: var(--text); }
+  .tab-btn.active { background: linear-gradient(135deg, #38bdf8, #818cf8); color: #082f49; border-color: transparent; box-shadow: 0 4px 14px rgba(56,189,248,0.25); }
+  .container { max-width: 1520px; margin: 0 auto; padding: 18px 20px; }
   .filters {
     display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;
-    background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 16px;
+    background: var(--card); backdrop-filter: blur(12px); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 16px;
   }
   .filters label { font-size: 11px; color: var(--muted); display: block; margin-bottom: 4px; }
   .filters input, .filters select {
     width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
-    background: #0b1120; color: var(--text); font-size: 13px;
+    background: #070b14; color: var(--text); font-size: 13px;
   }
   .toolbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 16px; }
   .btn {
     padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--card);
-    color: var(--text); cursor: pointer; font-size: 13px; font-weight: 600;
+    color: var(--text); cursor: pointer; font-size: 13px; font-weight: 600; transition: all 0.15s ease;
   }
+  .btn:hover:not(:disabled) { border-color: rgba(56,189,248,0.45); transform: translateY(-1px); }
   .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-  .btn-primary { background: var(--accent); color: #082f49; border-color: var(--accent); }
-  .btn-excel { background: #065f46; border-color: #10b981; color: #ecfdf5; }
-  .btn-pdf { background: #7f1d1d; border-color: #ef4444; color: #fef2f2; }
+  .btn-primary, .btn.primary { background: var(--accent); color: #082f49; border-color: var(--accent); }
+  .btn-excel, .btn.success { background: #065f46; border-color: #10b981; color: #ecfdf5; }
+  .btn-pdf, .btn.danger { background: #7f1d1d; border-color: #ef4444; color: #fef2f2; }
   .btn-sm { padding: 4px 9px; font-size: 12px; }
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; margin-bottom: 18px; }
-  .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; min-width: 0; }
-  .kpi .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
-  .kpi .val { font-size: 24px; font-weight: 700; margin-top: 4px; color: var(--accent); }
-  .kpi .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .kpi {
+    position: relative; overflow: hidden; background: var(--card); backdrop-filter: blur(12px);
+    border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; min-width: 0;
+    font-variant-numeric: tabular-nums; transition: border-color 0.15s ease;
+  }
+  .kpi::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--accent), var(--accent2)); opacity: 0.85; }
+  .kpi:hover { border-color: rgba(56,189,248,0.4); }
+  .kpi .lbl, .kpi .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+  .kpi .val { font-size: 26px; font-weight: 800; margin-top: 6px; color: #f8fafc; letter-spacing: -0.02em; }
+  .kpi .sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .bi-tier-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); font-weight: 700; margin: 14px 0 8px; display: flex; align-items: center; gap: 8px; }
   .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; margin-bottom: 18px; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; min-width: 0; }
-  .card h3 { margin: 0 0 12px; font-size: 14px; color: #e5e7eb; display: flex; justify-content: space-between; align-items: center; }
+  .card { background: var(--card); backdrop-filter: blur(12px); border: 1px solid var(--border); border-radius: 12px; padding: 16px; min-width: 0; }
+  .card h3 { margin: 0 0 12px; font-size: 14px; color: #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+  .status-pill { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; display: inline-block; background: rgba(56,189,248,0.14); color: var(--accent); border: 1px solid rgba(56,189,248,0.28); }
   .mini-table-wrap { max-height: 320px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
   .table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
   table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
@@ -558,6 +613,8 @@ const HTML_APP = `<!DOCTYPE html>
     </div>
 
     <div class="charts">
+      <div class="card"><h3>Multi-Channel Pipeline (Portals vs Gmail vs WhatsApp)</h3><canvas id="cChannel"></canvas></div>
+      <div class="card"><h3>Channel Summary Table</h3><div class="mini-table-wrap" id="channelSummary"></div></div>
       <div class="card"><h3>Platform Summary Table</h3><div class="mini-table-wrap" id="platSummary"></div></div>
       <div class="card"><h3>Country Summary Table</h3><div class="mini-table-wrap" id="countrySummary"></div></div>
       <div class="card"><h3>Location Summary Table</h3><div class="mini-table-wrap" id="locBreakdown"></div></div>
@@ -742,23 +799,40 @@ function populatePlatforms() {
 
 function renderDashboard() {
   const k = ANALYTICS.kpis;
+  const ch = ANALYTICS.channels || {};
   const cards = [
-    ['Total Applications', k.total, 'Filtered rows'],
+    ['Total Applications', k.total, 'Central D1 records'],
     ['Indian Jobs', k.indian, 'Domestic portals'],
     ['International Jobs', k.international, 'Global / SEA / GCC'],
+    ['Gmail Jobs Tracked', ch.emailTotal || 0, 'Applied: ' + (ch.emailApplied || 0) + ' | Avg ATS: ' + (ch.emailAvgAts || 0) + '%'],
+    ['WhatsApp Jobs Tracked', ch.whatsappTotal || 0, 'Applied: ' + (ch.whatsappApplied || 0) + ' | Avg ATS: ' + (ch.whatsappAvgAts || 0) + '%'],
     ['Avg Initial ATS', k.avgInitialAts + '%', 'Baseline match'],
     ['Avg Final ATS', k.avgFinalAts + '%', 'Tailored match'],
     ['ATS Lift', (k.atsLift >= 0 ? '+' : '') + k.atsLift + '%', 'Final - Initial'],
     ['Interviews', k.interviews, 'Active pipeline'],
     ['Applied', k.applied, 'Submitted'],
     ['Total Resumes', k.totalResumes, 'Tailored: ' + k.tailoredResumes + ' | Global: ' + k.globalResumes],
-    ['Emails Sent', k.emailsSent, 'Recruiter outreach'],
-    ['WhatsApp Sent', k.whatsappSent, 'Direct messaging'],
-    ['Total Outreach Sent', k.totalOutreachSent, 'Emails + WhatsApp']
+    ['Emails Sent (Total)', k.emailsSent + (ch.whatsappEmailsSent || 0), 'Portal + WhatsApp outreach'],
+    ['WhatsApp Sent (Total)', k.whatsappSent + (ch.whatsappMsgsSent || 0), 'Direct HR messaging'],
+    ['Total Outreach Sent', k.totalOutreachSent + (ch.whatsappEmailsSent || 0) + (ch.whatsappMsgsSent || 0), 'Combined Emails + WhatsApp']
   ];
   document.getElementById('kpiGrid').innerHTML = cards.map(([l, v, sub]) =>
     \`<div class="kpi"><div class="lbl">\${l}</div><div class="val">\${v}</div><div class="sub">\${sub}</div></div>\`
   ).join('');
+
+  drawChart('cChannel', 'doughnut', {
+    'Job Portals': ch.portalTotal || k.total,
+    'Gmail (Emails Job data)': ch.emailTotal || 0,
+    'WhatsApp Jobs Apply': ch.whatsappTotal || 0
+  }, ['#38bdf8', '#818cf8', '#34d399']);
+  document.getElementById('channelSummary').innerHTML = makeSummaryTable(
+    ['Channel', 'Tracked', 'Eligible / Applied', 'Outreach Sent', 'Avg ATS %'],
+    [
+      ['Job Portals', ch.portalTotal || k.total, k.applied, k.totalOutreachSent, k.avgFinalAts + '%'],
+      ['Gmail (Emails Job data)', ch.emailTotal || 0, (ch.emailEligible || 0) + ' / ' + (ch.emailApplied || 0), 'Via Gmail', (ch.emailAvgAts || 0) + '%'],
+      ['WhatsApp Jobs Apply', ch.whatsappTotal || 0, (ch.whatsappEligible || 0) + ' / ' + (ch.whatsappApplied || 0), (ch.whatsappEmailsSent || 0) + ' Em + ' + (ch.whatsappMsgsSent || 0) + ' WA', (ch.whatsappAvgAts || 0) + '%']
+    ]
+  );
 
   drawChart('cPlatform', 'bar', ANALYTICS.byPlatform, '#38bdf8');
   drawChart('cMarket', 'doughnut', ANALYTICS.byMarket, ['#34d399', '#818cf8']);

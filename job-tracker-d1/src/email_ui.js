@@ -19,8 +19,15 @@ export const EMAIL_TAB_HTML = `
       </div>
     </div>
 
+    <div class="bi-tier-label">Tier 1 — Gmail Executive KPIs &amp; Pipeline Health</div>
     <div class="kpis" id="emailKpiGrid"></div>
 
+    <div id="emailChartsRow" class="charts" style="margin-bottom:14px;">
+      <div class="card"><h3>Email Application Status Funnel <span class="status-pill">Live D1</span></h3><canvas id="cEmailStatus"></canvas></div>
+      <div class="card"><h3>Email Sources &amp; Job Portals <span class="status-pill">ATS &amp; Volume</span></h3><canvas id="cEmailPortal"></canvas></div>
+    </div>
+
+    <div class="bi-tier-label">Tier 2 &amp; 3 — Operational Views &amp; Master Drilldown</div>
     <div id="emailSubTabs" class="nav-tabs" style="margin-bottom:14px;"></div>
 
     <div class="filters" id="emailFiltersBar">
@@ -180,8 +187,13 @@ function toggleColPicker() {
 
 function toggleCol(k, checked) {
   if (checked) VISIBLE_COLS.add(k); else VISIBLE_COLS.delete(k);
+  try { localStorage.setItem('email_visible_cols_v1', JSON.stringify([...VISIBLE_COLS])); } catch {}
   renderEmailSubView();
 }
+try {
+  const savedCols = JSON.parse(localStorage.getItem('email_visible_cols_v1') || 'null');
+  if (Array.isArray(savedCols) && savedCols.length) VISIBLE_COLS = new Set(savedCols);
+} catch {}
 
 async function loadEmailDashboard() {
   renderEmailSubTabs();
@@ -257,7 +269,22 @@ async function loadEmailJobs() {
   }
   const res = await fetch('/api/email/jobs?' + p.toString()).then(r => r.json());
   EMAIL_JOBS = res.data || [];
+  drawEmailBiCharts();
   renderEmailSubView();
+}
+
+function drawEmailBiCharts() {
+  if (typeof drawChart !== 'function') return;
+  const bySt = {};
+  const byPortal = {};
+  for (const j of EMAIL_JOBS) {
+    const st = j.status || 'Unknown';
+    bySt[st] = (bySt[st] || 0) + 1;
+    const pt = j.job_portal_name || j.job_source || 'Direct Email';
+    byPortal[pt] = (byPortal[pt] || 0) + 1;
+  }
+  drawChart('cEmailStatus', 'doughnut', bySt, ['#34d399', '#38bdf8', '#fbbf24', '#f87171', '#818cf8', '#a78bfa']);
+  drawChart('cEmailPortal', 'bar', byPortal, '#818cf8');
 }
 
 function getFilteredJobsForSubTab() {

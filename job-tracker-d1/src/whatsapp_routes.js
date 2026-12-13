@@ -583,6 +583,24 @@ export async function handleWhatsAppRoutes(request, env, url) {
       return json({ ok: true, status: st });
     }
 
+    if (action === "mark_sent") {
+      const emailDraft = await db.prepare("SELECT * FROM whatsapp_generated_emails WHERE whatsapp_job_id = ?").bind(id).first();
+      const waDraft = await db.prepare("SELECT * FROM whatsapp_generated_messages WHERE whatsapp_job_id = ?").bind(id).first();
+      const today = new Date().toISOString().slice(0, 10);
+      if (body.emailSent !== false && emailDraft?.recipient_email) {
+        await db.prepare(`UPDATE whatsapp_generated_emails SET email_sent_status = 'Sent', error_details = '', sent_at = datetime('now'), updated_at = datetime('now') WHERE whatsapp_job_id = ?`).bind(id).run();
+        await db.prepare(`INSERT INTO whatsapp_email_applications (whatsapp_job_id, generated_email_id, recipient_email, subject, status) VALUES (?, ?, ?, ?, 'Sent')`).bind(id, emailDraft.id, emailDraft.recipient_email, emailDraft.subject).run();
+      }
+      if (body.waSent !== false && waDraft?.recipient_number) {
+        await db.prepare(`UPDATE whatsapp_generated_messages SET whatsapp_sent_status = 'Sent', error_details = '', sent_at = datetime('now'), updated_at = datetime('now') WHERE whatsapp_job_id = ?`).bind(id).run();
+        await db.prepare(`UPDATE whatsapp_sent_messages SET status = 'Sent', sent_at = datetime('now') WHERE whatsapp_job_id = ?`).bind(id).run();
+      }
+      await db.prepare(`UPDATE whatsapp_jobs SET company_name = COALESCE(?, company_name), application_status = 'Applied', approval_status = 'Approved', updated_at = datetime('now') WHERE id = ?`).bind(body.company_name ?? null, id).run();
+      await db.prepare(`UPDATE whatsapp_applications SET application_status = 'Applied', approval_status = 'Approved', application_date = ?, email_sent_status = 'Sent', whatsapp_sent_status = 'Sent', resume_attachment_status = 'Attached', updated_at = datetime('now') WHERE whatsapp_job_id = ?`).bind(today, id).run();
+      await recordWaHistory(db, id, job.application_status, "Applied", "Marked Email & WhatsApp as Sent", "User");
+      return json({ ok: true, status: "Applied", emailStatus: "Sent", waStatus: "Sent" });
+    }
+
     const emailDraft = await db.prepare("SELECT * FROM whatsapp_generated_emails WHERE whatsapp_job_id = ?").bind(id).first();
     const waDraft = await db.prepare("SELECT * FROM whatsapp_generated_messages WHERE whatsapp_job_id = ?").bind(id).first();
     let emailStatus = emailDraft?.email_sent_status || "Not Applicable";

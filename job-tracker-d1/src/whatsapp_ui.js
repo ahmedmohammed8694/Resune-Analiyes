@@ -20,8 +20,15 @@ export const WHATSAPP_TAB_HTML = `
 
   <div id="waCmdBanner" class="hidden" style="background:rgba(59,130,246,.12);border:1px solid rgba(59,130,246,.35);padding:10px 14px;border-radius:8px;margin-bottom:12px;font-size:13px;"></div>
 
-  <div id="waKpis" class="email-kpi-grid"></div>
+  <div class="bi-tier-label">Tier 1 — WhatsApp Executive KPIs &amp; Outreach Health</div>
+  <div id="waKpis" class="kpis"></div>
 
+  <div id="waChartsRow" class="charts" style="margin-bottom:14px;">
+    <div class="card"><h3>WhatsApp Job Status &amp; Outreach Funnel <span class="status-pill">Live D1</span></h3><canvas id="cWaStatus"></canvas></div>
+    <div class="card"><h3>WhatsApp Group &amp; ATS Distribution <span class="status-pill">Eligibility &gt;=85%</span></h3><canvas id="cWaAts"></canvas></div>
+  </div>
+
+  <div class="bi-tier-label">Tier 2 &amp; 3 — Operational Sub-Tabs &amp; 70-Column Master Drilldown</div>
   <div class="email-subtabs" id="waSubtabs">
     <button class="subtab-btn active" onclick="switchWaSubtab('overview', this)">Overview</button>
     <button class="subtab-btn" onclick="switchWaSubtab('scan', this)">Scan WhatsApp</button>
@@ -271,6 +278,7 @@ async function loadWaJobs() {
   });
   const res = await fetch('/api/whatsapp/jobs?' + p.toString()).then(r => r.json());
   WA_ROWS = res.data || [];
+  drawWaBiCharts();
   document.getElementById('waCountInfo').textContent = 'Showing ' + WA_ROWS.length + ' of ' + (res.total || 0) + ' WhatsApp jobs (Page ' + WA_PAGE + ')';
 
   const cols = WA_ALL_COLS.filter(([k]) => WA_VISIBLE_COLS.has(k));
@@ -293,7 +301,26 @@ function toggleWaCols() {
 }
 function toggleWaColKey(k, checked) {
   if (checked) WA_VISIBLE_COLS.add(k); else WA_VISIBLE_COLS.delete(k);
+  try { localStorage.setItem('wa_visible_cols_v1', JSON.stringify([...WA_VISIBLE_COLS])); } catch {}
   loadWaJobs();
+}
+try {
+  const savedWaCols = JSON.parse(localStorage.getItem('wa_visible_cols_v1') || 'null');
+  if (Array.isArray(savedWaCols) && savedWaCols.length) WA_VISIBLE_COLS = new Set(savedWaCols);
+} catch {}
+
+function drawWaBiCharts() {
+  if (typeof drawChart !== 'function') return;
+  const bySt = {};
+  const byAts = { 'Eligible (>=85%)': 0, 'Below 85%': 0 };
+  for (const r of WA_ROWS) {
+    const st = r.application_status || 'Unknown';
+    bySt[st] = (bySt[st] || 0) + 1;
+    if (Number(r.ats_score || 0) >= 85) byAts['Eligible (>=85%)']++;
+    else byAts['Below 85%']++;
+  }
+  drawChart('cWaStatus', 'doughnut', bySt, ['#34d399', '#38bdf8', '#fbbf24', '#f87171', '#818cf8']);
+  drawChart('cWaAts', 'bar', byAts, ['#34d399', '#f87171']);
 }
 
 async function runWaCommand() {
@@ -413,6 +440,7 @@ async function openWaPreview(id) {
       '<textarea id="waEditMsg" rows="7" style="width:100%;padding:6px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;">' + esc(wa.message_body || '') + '</textarea>' +
       '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">' +
         '<button class="btn primary" onclick="approveWa(' + j.id + ',\\'approve_both\\')">Approve Both</button>' +
+        '<button class="btn success" onclick="approveWa(' + j.id + ',\\'mark_sent\\')">Mark Sent</button>' +
         '<button class="btn" onclick="approveWa(' + j.id + ',\\'approve_email\\')">Approve Email Only</button>' +
         '<button class="btn" onclick="approveWa(' + j.id + ',\\'approve_whatsapp\\')">Approve WhatsApp Only</button>' +
         (app.direct_whatsapp_link ? '<a class="btn success" target="_blank" href="' + esc(app.direct_whatsapp_link) + '">Open WhatsApp</a>' : '') +
