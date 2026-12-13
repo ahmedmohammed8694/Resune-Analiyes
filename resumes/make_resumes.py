@@ -1,5 +1,7 @@
 import os
+import shutil
 import subprocess
+import tempfile
 
 CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 OUT_DIR = r"d:\My Applications\Resune Analiyes\resumes"
@@ -26,11 +28,16 @@ li {{ margin-bottom: 1.5px; }}
     pdf_path = os.path.join(OUT_DIR, filename)
     with open(html_path, "w", encoding="utf-8") as f:
         f.write(html)
-    subprocess.run(
-        [CHROME, "--headless", "--disable-gpu", "--no-pdf-header-footer", f"--print-to-pdf={pdf_path}", html_path],
-        check=True,
-    )
-    os.remove(html_path)
+    tmp_dir = tempfile.mkdtemp(prefix="chrome_pdf_")
+    try:
+        subprocess.run(
+            [CHROME, "--headless", "--disable-gpu", f"--user-data-dir={tmp_dir}", "--no-pdf-header-footer", f"--print-to-pdf={pdf_path}", html_path],
+            check=True,
+        )
+    finally:
+        if os.path.exists(html_path):
+            os.remove(html_path)
+        shutil.rmtree(tmp_dir, ignore_errors=True)
     return pdf_path
 
 

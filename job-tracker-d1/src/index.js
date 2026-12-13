@@ -1,4 +1,12 @@
+import { handleEmailRoutes, runScheduledEmailSync } from "./email_routes.js";
+import { EMAIL_TAB_HTML, EMAIL_TAB_SCRIPT } from "./email_ui.js";
+
 export default {
+  async scheduled(event, env, ctx) {
+    const runType = event.cron === "30 2 * * *" ? "Daily 8AM IST" : "Scheduled 30m";
+    ctx.waitUntil(runScheduledEmailSync(env, runType));
+  },
+
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
@@ -14,6 +22,11 @@ export default {
     }
 
     try {
+      if (path.startsWith("/api/email/")) {
+        const res = await handleEmailRoutes(request, env, url);
+        if (res) return res;
+      }
+
       if (path === "/api/applications" && request.method === "GET") {
         const { where, params } = buildFilters(url.searchParams);
         const sql = `SELECT * FROM applications ${where} ORDER BY application_date DESC, id DESC`;
@@ -480,6 +493,7 @@ const HTML_APP = `<!DOCTYPE html>
   <div class="nav-tabs">
     <button class="tab-btn active" onclick="switchTab('dashboard', this)">Analytics Dashboard</button>
     <button class="tab-btn" onclick="switchTab('data', this)">Data View &amp; Edit</button>
+    <button class="tab-btn" onclick="switchTab('emails', this)">Emails Job data</button>
   </div>
 </header>
 
@@ -599,6 +613,7 @@ const HTML_APP = `<!DOCTYPE html>
       </table>
     </div>
   </section>
+  ${EMAIL_TAB_HTML}
 </div>
 
 <div class="modal-bg" id="editModal">
@@ -657,10 +672,14 @@ function debouncedLoad() {
 }
 
 function switchTab(tab, btn) {
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.nav-tabs .tab-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   document.getElementById('secDashboard').classList.toggle('hidden', tab !== 'dashboard');
   document.getElementById('secData').classList.toggle('hidden', tab !== 'data');
+  document.getElementById('secEmails').classList.toggle('hidden', tab !== 'emails');
+  document.querySelector('.container > .filters').classList.toggle('hidden', tab === 'emails');
+  document.querySelector('.container > .toolbar').classList.toggle('hidden', tab === 'emails');
+  if (tab === 'emails') loadEmailDashboard();
 }
 
 function getQuery() {
@@ -1056,6 +1075,8 @@ function exportPDF() {
 function esc(s) {
   return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
+
+${EMAIL_TAB_SCRIPT}
 
 loadAll();
 </script>

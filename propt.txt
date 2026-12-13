@@ -1,0 +1,29 @@
+Identify and apply to 15 high-match job openings on Indeed, and proactively reach out to HR/recruiters via email or WhatsApp when contact details are available to maximize callback rates.
+
+Step-by-Step Instructions:
+
+Review Resume: Locate and read my latest resume file inside the project folder to understand my skills, experience, and target roles.
+
+Search & Filter Jobs: Browse job listings on indeed. Prioritize active, recently posted jobs from reputable companies or responsive recruiters.
+
+Analyze Job Descriptions (JD) & Extract Contacts: Before applying to any role, read the full job description, qualifications, and responsibilities. Check carefully for any HR email addresses or contact phone numbers listed in the JD or recruiter details, and note them down.
+
+ATS & Profile Match Check: Compare the JD against my resume and calculate an estimated ATS match score. Only proceed if there is strong alignment in core skills, experience level, and role requirements.
+
+Submit Applications: If a job is a strong fit, complete the application process on Naukri.com. Repeat until you have submitted 15 quality applications.
+
+Direct HR Outreach (Email & WhatsApp):
+
+If an Email ID is found: Send a concise, compelling, and personalized email from mdahmed08061994@gmail.com to the HR email ID. Highlight how my key skills and experience directly match the JD, attach my resume, and include all relevant contact details to encourage the HR team to review my profile.
+
+If a Phone Number is found: Send a polite, concise, and professional WhatsApp message introducing myself, referencing the specific job role applied for on Naukri.com, and summarizing why I am a strong fit.
+
+Log Results: Maintain a summary report of all 15 applied roles, including:
+
+Job Title & Company Name
+
+ATS Match Score / Fit Summary
+
+Application Status
+
+Extracted HR Contact Details & Outreach Status (Email sent / WhatsApp message sent)
