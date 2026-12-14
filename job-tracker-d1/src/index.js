@@ -557,6 +557,7 @@ const HTML_APP = `<!DOCTYPE html>
     <button class="tab-btn" onclick="switchTab('data', this)">Data View &amp; Edit</button>
     <button class="tab-btn" onclick="switchTab('emails', this)">Emails Job data</button>
     <button class="tab-btn" onclick="switchTab('whatsapp', this)">WhatsApp Jobs Apply</button>
+    <button class="tab-btn" onclick="switchTab('looker', this)">Looker Studio</button>
   </div>
 </header>
 
@@ -680,6 +681,20 @@ const HTML_APP = `<!DOCTYPE html>
   </section>
   ${EMAIL_TAB_HTML}
   ${WHATSAPP_TAB_HTML}
+  <section id="secLooker" class="hidden">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 16px;margin-bottom:14px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <h2 style="margin:0;font-size:16px;">Google Looker Studio &mdash; Live D1 Analytics</h2>
+        <span class="badge">Editable BI</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn" onclick="const f=document.getElementById('lookerFrame');if(f){f.src=f.dataset.src;}">Reload Embed</button>
+        <a class="btn" href="https://datastudio.google.com/u/2/reporting/8f081407-b105-49b1-94c2-b3e9d0467abe/page/wvXFG" target="_blank" rel="noopener" style="text-decoration:none;">Open Full View</a>
+        <a class="btn btn-primary" href="https://datastudio.google.com/u/2/reporting/8f081407-b105-49b1-94c2-b3e9d0467abe/page/wvXFG/edit" target="_blank" rel="noopener" style="text-decoration:none;">Edit in Looker Studio</a>
+      </div>
+    </div>
+    <iframe id="lookerFrame" data-src="https://datastudio.google.com/embed/reporting/8f081407-b105-49b1-94c2-b3e9d0467abe/page/wvXFG" style="width:100%;height:82vh;min-height:680px;border:1px solid var(--border);border-radius:10px;background:#121826;" frameborder="0" allowfullscreen sandbox="allow-storage-access-by-user-activation allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>
+  </section>
 </div>
 
 <div class="modal-bg" id="editModal">
@@ -744,11 +759,13 @@ function switchTab(tab, btn) {
   document.getElementById('secData').classList.toggle('hidden', tab !== 'data');
   document.getElementById('secEmails').classList.toggle('hidden', tab !== 'emails');
   document.getElementById('secWhatsapp').classList.toggle('hidden', tab !== 'whatsapp');
-  const hideTop = tab === 'emails' || tab === 'whatsapp';
+  document.getElementById('secLooker').classList.toggle('hidden', tab !== 'looker');
+  const hideTop = tab === 'emails' || tab === 'whatsapp' || tab === 'looker';
   document.querySelector('.container > .filters').classList.toggle('hidden', hideTop);
   document.querySelector('.container > .toolbar').classList.toggle('hidden', hideTop);
   if (tab === 'emails') loadEmailDashboard();
   if (tab === 'whatsapp') loadWaDashboard();
+  if (tab === 'looker') { const f = document.getElementById('lookerFrame'); if (f && !f.src) f.src = f.dataset.src; }
 }
 
 function getQuery() {
