@@ -60,3 +60,15 @@ When the user asks to apply internationally, work through the table from top to 
 4. Upload the résumé for the destination country to the portal profile or application form. Look for relevant roles such as Account Manager, Client Success Manager, Customer Success, and Relationship Manager. Check eligibility and look for visa sponsorship or relocation support where needed. Skip listings that request payment for an interview, visa, or job guarantee.
 5. Check the application tracker and portal history for duplicates. Submit eligible applications through jobs sourced from the listed portals, including employer career pages reached through those listings. Count each confirmed submission once, including across batches. Log each submission as `International Job` in Cloudflare D1 and the Google Sheet, as described in Section 1.
 6. Move to the next row after five confirmed submissions or after exhausting the viable listings and portals for the current row. Report the submitted count and any shortfall or blocker for each batch.
+
+---
+
+## 5. Mandatory Automatic D1 Database Sync (Default for Every Website)
+Always log every evaluated job (**Applied**, **Skipped**, or **Needs-my-input**) from **any website or portal** to Cloudflare D1 (`https://resune-analiyes.jobs-4b5.workers.dev/api/applications`), **even if the user does not mention the database in their prompt**:
+
+1. **Duplicate check first:** Query `GET /api/applications` before applying.
+2. **Real-time logging:** Call `POST /api/applications` immediately after each submission or skip decision (do not defer until the end of the run).
+3. **Full schema fields:** Populate `job_id_hash`, `application_date` (`YYYY-MM-DD` IST), `platform`, `job_title`, `company_name`, `location`, `job_url`, `full_jd_summary`, `initial_ats_score`, `final_ats_score`, `resume_version_used`, `application_method`, `status`, `recruiter_name`, `recruiter_email`, `recruiter_phone`, `email_sent_status`, `whatsapp_sent_status`, `form_questions_answers`, `screening_qa_logs`, `notes`, `portal_category` (`Indian Job` / `International Job`), and `country`.
+4. **End-of-run verification:** Re-query `GET /api/applications` and confirm all today's counts by platform and status before replying to the user.
+5. **Transport note:** On Windows, use PowerShell `Invoke-RestMethod` / `Invoke-WebRequest` if Python `urllib` gets Cloudflare `403`.
+
