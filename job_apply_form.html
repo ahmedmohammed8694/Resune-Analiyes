@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Job Apply Request Form</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen py-6 px-3 sm:px-6">
+  <div class="max-w-2xl mx-auto space-y-4">
+
+    <!-- Form Header (Google Form Style) -->
+    <div class="bg-[var(--card)] border border-[var(--card-border)] rounded-xl overflow-hidden shadow-sm">
+      <div class="h-2 bg-[var(--primary)]"></div>
+      <div class="p-5 sm:p-6 space-y-2">
+        <h1 class="text-xl font-semibold text-[var(--foreground)]">Job Apply Request Form</h1>
+        <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+          All 5 fields in one form with live conditions. <strong>No default counts</strong> are used — enter an exact whole number (&ge; 1) for each portal you select.
+        </p>
+        <div class="pt-2 border-t border-[var(--card-border)] text-xs text-[var(--muted-foreground)] flex flex-wrap gap-x-4 gap-y-1">
+          <span>Email: <strong class="text-[var(--foreground)]">mdahmed08061994@gmail.com</strong></span>
+          <span>Phone/WA: <strong class="text-[var(--foreground)]">+91-9014008694</strong></span>
+          <span>Portfolio: <a href="https://ahmed-com.mdahmed08061994-3ea.workers.dev/" target="_blank" class="text-[var(--link)] underline">View Portfolio</a></span>
+        </div>
+        <p class="text-xs text-[var(--error)] pt-1">* Indicates required question</p>
+      </div>
+    </div>
+
+    <form id="jobApplyForm" novalidate class="space-y-4">
+
+      <!-- Field 1: portal_category -->
+      <div class="bg-[var(--card)] border border-[var(--card-border)] rounded-xl p-5 sm:p-6 space-y-3">
+        <label for="portalCategory" class="block text-sm font-medium text-[var(--foreground)]">
+          Field 1: portal_category <span class="text-[var(--error)]">*</span>
+        </label>
+        <select id="portalCategory" required
+          class="w-full sm:w-72 rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]">
+          <option value="">-- Choose category --</option>
+          <option value="Indian">Indian</option>
+          <option value="International">International</option>
+        </select>
+        <p id="errCategory" class="hidden text-xs text-[var(--error)]">Please select Indian or International.</p>
+      </div>
+
+      <!-- Field 2: Portals (conditional after Field 1) -->
+      <div id="portalsSection" class="hidden bg-[var(--card)] border border-[var(--card-border)] rounded-xl p-5 sm:p-6 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label class="block text-sm font-medium text-[var(--foreground)]">
+            Field 2: Portals <span id="categoryBadge" class="ml-1.5 text-xs font-normal px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)]"></span> <span class="text-[var(--error)]">*</span>
+          </label>
+          <div class="flex gap-2 text-xs">
+            <button type="button" id="selectAllBtn" class="text-[var(--link)] hover:underline">Select all</button>
+            <span class="text-[var(--muted-foreground)]">|</span>
+            <button type="button" id="clearAllBtn" class="text-[var(--muted-foreground)] hover:underline">Clear</button>
+          </div>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)]">Select one or more portals. Loaded from your saved list (including any previously added "Others").</p>
+        <div id="portalsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1"></div>
+        <p id="errPortals" class="hidden text-xs text-[var(--error)]">Please select at least one portal.</p>
+      </div>
+
+      <!-- Field 3: Other portal name (conditional only if Others checked) -->
+      <div id="otherSection" class="hidden bg-[var(--card)] border border-[var(--card-border)] rounded-xl p-5 sm:p-6 space-y-3">
+        <label for="otherPortalInput" class="block text-sm font-medium text-[var(--foreground)]">
+          Field 3: Other portal name <span class="text-[var(--error)]">*</span>
+        </label>
+        <p class="text-xs text-[var(--muted-foreground)]">
+          Saves to your selected category list without duplicates (ignores capital letters and extra spaces).
+        </p>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="otherPortalInput" type="text" placeholder="e.g. WorkIndia, GrabJobs, Bayt..."
+            class="flex-1 rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+          <button type="button" id="addOtherBtn"
+            class="px-4 py-2 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] text-sm font-medium hover:opacity-90 transition whitespace-nowrap">
+            + Add &amp; Save
+          </button>
+        </div>
+        <p id="otherMsg" class="hidden text-xs"></p>
+      </div>
+
+      <!-- Field 4: Job count per portal (dynamic, no defaults) -->
+      <div id="countsSection" class="hidden bg-[var(--card)] border border-[var(--card-border)] rounded-xl p-5 sm:p-6 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label class="block text-sm font-medium text-[var(--foreground)]">
+            Field 4: Job count per portal <span class="text-[var(--error)]">*</span>
+          </label>
+          <span id="totalBadge" class="text-xs font-mono tabular-nums px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)]">Total: 0</span>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)]">
+          Whole number &ge; 1 for each selected portal. No default values are pre-filled.
+        </p>
+        <div id="countsList" class="divide-y divide-[var(--card-border)]"></div>
+        <p id="errCounts" class="hidden text-xs text-[var(--error)]"></p>
+      </div>
+
+      <!-- Field 5: Optional preferences -->
+      <div class="bg-[var(--card)] border border-[var(--card-border)] rounded-xl p-5 sm:p-6 space-y-4">
+        <div>
+          <h2 class="text-sm font-medium text-[var(--foreground)]">Field 5: Optional Preferences</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Leave blank to use details from <code>Resume_Updated.pdf</code>.</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="space-y-1">
+            <label for="optRole" class="block text-xs text-[var(--muted-foreground)]">Target job role</label>
+            <input id="optRole" type="text" placeholder="e.g. Customer Success Manager"
+              class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+          </div>
+          <div class="space-y-1">
+            <label for="optLocation" class="block text-xs text-[var(--muted-foreground)]">Location</label>
+            <input id="optLocation" type="text" placeholder="e.g. Hyderabad, Pune, Remote"
+              class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+          </div>
+          <div class="space-y-1">
+            <label for="optMode" class="block text-xs text-[var(--muted-foreground)]">Work mode</label>
+            <select id="optMode"
+              class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]">
+              <option value="">Use resume default</option>
+              <option value="Remote">Remote</option>
+              <option value="Hybrid">Hybrid</option>
+              <option value="Onsite">Onsite</option>
+            </select>
+          </div>
+          <div class="space-y-1">
+            <label for="optExp" class="block text-xs text-[var(--muted-foreground)]">Experience level</label>
+            <input id="optExp" type="text" placeholder="e.g. 5-8 years / Mid-Senior"
+              class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Submit & Reset Row -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <button type="submit"
+          class="px-6 py-2.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-medium hover:opacity-90 transition shadow-sm">
+          Generate Submission
+        </button>
+        <button type="button" id="resetFormBtn"
+          class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] underline">
+          Clear form
+        </button>
+      </div>
+    </form>
+
+    <!-- Output Card (Ready to paste into chat) -->
+    <div id="outputCard" class="hidden bg-[var(--card)] border border-[var(--success)] rounded-xl p-5 sm:p-6 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm font-semibold text-[var(--foreground)]">Form Submission Ready — Copy &amp; Paste into Chat</h2>
+        <button type="button" id="copyBtn"
+          class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium hover:opacity-90 transition">
+          Copy to Clipboard
+        </button>
+      </div>
+      <pre id="outputText" class="text-xs font-mono whitespace-pre-wrap break-words bg-[var(--content)] border border-[var(--card-border)] rounded-lg p-3 text-[var(--foreground)]"></pre>
+      <p id="copyStatus" class="hidden text-xs text-[var(--success)]">Copied! Paste it into the main chat to start applying.</p>
+    </div>
+
+  </div>
+
+  <script>
+    const STORAGE_KEY = "job_apply_portals_db_v1";
+    const DEFAULT_DB = {
+      Indian: [
+        "Naukri.com", "LinkedIn", "Indeed India", "Foundit (Monster India)",
+        "Shine", "TimesJobs", "Instahyre", "Glassdoor", "Apna", "Cutshort",
+        "Hirist", "Wellfound"
+      ],
+      International: [
+        "LinkedIn", "Indeed", "Glassdoor", "Monster", "ZipRecruiter",
+        "Dice", "Reed", "SEEK", "Totaljobs", "Wellfound"
+      ]
+    };
+
+    function loadDB() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.Indian) && Array.isArray(parsed.International)) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_DB));
+    }
+
+    function saveDB(db) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
+    }
+
+    function normName(s) {
+      return String(s || "").trim().toLowerCase().replace(/\s+/g, " ");
+    }
+
+    let db = loadDB();
+    let selectedCategory = "";
+    let selectedPortals = new Set();
+    let countMap = {};
+
+    const portalCategory = document.getElementById("portalCategory");
+    const portalsSection = document.getElementById("portalsSection");
+    const categoryBadge = document.getElementById("categoryBadge");
+    const portalsGrid = document.getElementById("portalsGrid");
+    const otherSection = document.getElementById("otherSection");
+    const otherPortalInput = document.getElementById("otherPortalInput");
+    const addOtherBtn = document.getElementById("addOtherBtn");
+    const otherMsg = document.getElementById("otherMsg");
+    const countsSection = document.getElementById("countsSection");
+    const countsList = document.getElementById("countsList");
+    const totalBadge = document.getElementById("totalBadge");
+    const errCategory = document.getElementById("errCategory");
+    const errPortals = document.getElementById("errPortals");
+    const errCounts = document.getElementById("errCounts");
+    const outputCard = document.getElementById("outputCard");
+    const outputText = document.getElementById("outputText");
+    const copyBtn = document.getElementById("copyBtn");
+    const copyStatus = document.getElementById("copyStatus");
+
+    function renderPortals() {
+      if (!selectedCategory) {
+        portalsSection.classList.add("hidden");
+        otherSection.classList.add("hidden");
+        countsSection.classList.add("hidden");
+        return;
+      }
+      portalsSection.classList.remove("hidden");
+      categoryBadge.textContent = selectedCategory;
+      portalsGrid.innerHTML = "";
+
+      const list = [...db[selectedCategory], "Others"];
+      list.forEach(name => {
+        const label = document.createElement("label");
+        label.className = "flex items-center gap-2.5 p-2.5 rounded-lg border border-[var(--card-border)] bg-[var(--content)] cursor-pointer hover:border-[var(--primary)] transition text-sm";
+
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.value = name;
+        cb.checked = selectedPortals.has(name);
+        cb.className = "w-4 h-4 accent-[var(--primary)] shrink-0";
+        cb.addEventListener("change", () => {
+          if (cb.checked) selectedPortals.add(name);
+          else selectedPortals.delete(name);
+          errPortals.classList.add("hidden");
+          syncConditionalSections();
+        });
+
+        const span = document.createElement("span");
+        span.textContent = name;
+        span.className = name === "Others" ? "font-medium text-[var(--primary)]" : "text-[var(--foreground)]";
+
+        label.appendChild(cb);
+        label.appendChild(span);
+        portalsGrid.appendChild(label);
+      });
+
+      syncConditionalSections();
+    }
+
+    function syncConditionalSections() {
+      // Field 3: show only if Others checked
+      if (selectedPortals.has("Others")) {
+        otherSection.classList.remove("hidden");
+      } else {
+        otherSection.classList.add("hidden");
+        otherMsg.classList.add("hidden");
+      }
+
+      // Field 4: one line per selected portal (excluding the literal "Others" toggle)
+      const active = Array.from(selectedPortals).filter(p => p !== "Others");
+      if (active.length === 0) {
+        countsSection.classList.add("hidden");
+        return;
+      }
+      countsSection.classList.remove("hidden");
+      countsList.innerHTML = "";
+
+      active.forEach(p => {
+        const row = document.createElement("div");
+        row.className = "py-2.5 flex items-center justify-between gap-3";
+
+        const lbl = document.createElement("label");
+        lbl.textContent = p + " – number of jobs:";
+        lbl.className = "text-sm text-[var(--foreground)] min-w-0 truncate";
+
+        const inp = document.createElement("input");
+        inp.type = "number";
+        inp.min = "1";
+        inp.step = "1";
+        inp.inputMode = "numeric";
+        inp.placeholder = "≥ 1";
+        inp.value = countMap[p] !== undefined ? countMap[p] : "";
+        inp.dataset.portal = p;
+        inp.className = "w-24 shrink-0 rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] text-sm font-mono tabular-nums px-2.5 py-1.5 text-right focus:outline-none focus:ring-2 focus:ring-[var(--primary)]";
+        inp.addEventListener("input", () => {
+          countMap[p] = inp.value;
+          errCounts.classList.add("hidden");
+          updateTotal();
+        });
+
+        row.appendChild(lbl);
+        row.appendChild(inp);
+        countsList.appendChild(row);
+      });
+
+      updateTotal();
+    }
+
+    function updateTotal() {
+      const active = Array.from(selectedPortals).filter(p => p !== "Others");
+      let total = 0;
+      active.forEach(p => {
+        const n = Number(countMap[p]);
+        if (Number.isInteger(n) && n >= 1) total += n;
+      });
+      totalBadge.textContent = "Total: " + total;
+    }
+
+    portalCategory.addEventListener("change", () => {
+      selectedCategory = portalCategory.value;
+      selectedPortals = new Set();
+      countMap = {};
+      errCategory.classList.add("hidden");
+      errPortals.classList.add("hidden");
+      errCounts.classList.add("hidden");
+      outputCard.classList.add("hidden");
+      otherPortalInput.value = "";
+      otherMsg.classList.add("hidden");
+      renderPortals();
+    });
+
+    document.getElementById("selectAllBtn").addEventListener("click", () => {
+      if (!selectedCategory) return;
+      db[selectedCategory].forEach(p => selectedPortals.add(p));
+      renderPortals();
+    });
+
+    document.getElementById("clearAllBtn").addEventListener("click", () => {
+      selectedPortals.clear();
+      renderPortals();
+    });
+
+    addOtherBtn.addEventListener("click", () => {
+      if (!selectedCategory) return;
+      const raw = otherPortalInput.value.trim().replace(/\s+/g, " ");
+      otherMsg.classList.remove("hidden", "text-[var(--success)]", "text-[var(--warning)]", "text-[var(--error)]");
+      if (!raw) {
+        otherMsg.textContent = "Enter a portal name first.";
+        otherMsg.classList.add("text-[var(--error)]");
+        return;
+      }
+      const norm = normName(raw);
+      const existing = db[selectedCategory].find(p => normName(p) === norm);
+      if (existing) {
+        selectedPortals.add(existing);
+        otherMsg.textContent = '"' + existing + '" is already in your ' + selectedCategory + ' list (selected it for you, no duplicate saved).';
+        otherMsg.classList.add("text-[var(--warning)]");
+      } else {
+        db[selectedCategory].push(raw);
+        saveDB(db);
+        selectedPortals.add(raw);
+        otherMsg.textContent = 'Saved "' + raw + '" to your ' + selectedCategory + ' portal list!';
+        otherMsg.classList.add("text-[var(--success)]");
+      }
+      otherPortalInput.value = "";
+      renderPortals();
+    });
+
+    document.getElementById("jobApplyForm").addEventListener("submit", e => {
+      e.preventDefault();
+      let valid = true;
+      errCategory.classList.add("hidden");
+      errPortals.classList.add("hidden");
+      errCounts.classList.add("hidden");
+      outputCard.classList.add("hidden");
+      copyStatus.classList.add("hidden");
+
+      if (!selectedCategory) {
+        errCategory.classList.remove("hidden");
+        valid = false;
+      }
+
+      const active = Array.from(selectedPortals).filter(p => p !== "Others");
+      if (selectedCategory && active.length === 0) {
+        errPortals.classList.remove("hidden");
+        valid = false;
+      }
+
+      const badCounts = [];
+      active.forEach(p => {
+        const val = String(countMap[p] || "").trim();
+        const n = Number(val);
+        if (!val || !Number.isInteger(n) || n < 1) {
+          badCounts.push(p);
+        }
+      });
+      if (badCounts.length > 0) {
+        errCounts.textContent = "Enter a valid whole number (≥ 1) for: " + badCounts.join(", ");
+        errCounts.classList.remove("hidden");
+        valid = false;
+      }
+
+      if (!valid) return;
+
+      const lines = [
+        "Job Apply Form Submission",
+        "Category: " + selectedCategory,
+        "Portals & Counts:"
+      ];
+      let grandTotal = 0;
+      active.forEach(p => {
+        const n = Number(countMap[p]);
+        grandTotal += n;
+        lines.push("- " + p + ": " + n);
+      });
+      lines.push("Total Jobs Requested: " + grandTotal);
+
+      const role = document.getElementById("optRole").value.trim();
+      const loc = document.getElementById("optLocation").value.trim();
+      const mode = document.getElementById("optMode").value.trim();
+      const exp = document.getElementById("optExp").value.trim();
+
+      if (role || loc || mode || exp) {
+        lines.push("Preferences:");
+        if (role) lines.push("- Target Role: " + role);
+        if (loc) lines.push("- Location: " + loc);
+        if (mode) lines.push("- Work Mode: " + mode);
+        if (exp) lines.push("- Experience Level: " + exp);
+      } else {
+        lines.push("Preferences: Use defaults from Resume_Updated.pdf");
+      }
+
+      outputText.textContent = lines.join("\n");
+      outputCard.classList.remove("hidden");
+      outputCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(outputText.textContent);
+        copyStatus.classList.remove("hidden");
+      } catch (e) {
+        const r = document.createRange();
+        r.selectNodeContents(outputText);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(r);
+        copyStatus.textContent = "Selected! Press Ctrl+C to copy.";
+        copyStatus.classList.remove("hidden");
+      }
+    });
+
+    document.getElementById("resetFormBtn").addEventListener("click", () => {
+      document.getElementById("jobApplyForm").reset();
+      selectedCategory = "";
+      selectedPortals = new Set();
+      countMap = {};
+      errCategory.classList.add("hidden");
+      errPortals.classList.add("hidden");
+      errCounts.classList.add("hidden");
+      outputCard.classList.add("hidden");
+      otherMsg.classList.add("hidden");
+      renderPortals();
+    });
+  </script>
+</body>
+</html>

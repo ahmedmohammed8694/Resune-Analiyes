@@ -78,5 +78,6 @@
     "chatgpt.openOnStartup": true,
     "chatgpt.runCodexInWindowsSubsystemForLinux": false,
     "editor.autoIndentOnPaste": true,
-    "remote.downloadExtensionsLocally": true
+    "remote.downloadExtensionsLocally": true,
+    "android-studio-lite.autoSelectDevice": true
 }

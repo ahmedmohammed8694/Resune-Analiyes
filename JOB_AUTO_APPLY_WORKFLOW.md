@@ -19,38 +19,38 @@ Use the mode the user explicitly requests. If no mode is specified, ask:
 
 ---
 
-## 3. Indian Job Portals List (11 Portals, Quota: 95)
-*(Removed: HackerEarth / HackerRank, We Work Remotely)*
+## 3. Indian Job Portals List (11 Portals)
+*(Removed: HackerEarth / HackerRank, We Work Remotely. **No default quotas** — apply only the exact count per portal submitted in the Job Apply form.)*
 
-| # | Portal | Target Quota |
-|---:|---|---:|
-| 1 | LinkedIn | 15 |
-| 2 | Naukri | 20 |
-| 3 | Indeed | 10 |
-| 4 | Glassdoor | 10 |
-| 5 | Foundit | 10 |
-| 6 | TimesJobs | 5 |
-| 7 | Wellfound | 5 |
-| 8 | Instahyre | 5 |
-| 9 | Cutshort | 5 |
-| 10 | Hirist.tech | 5 |
-| 11 | YC Work at a Startup | 5 |
+| # | Portal | Target Count |
+|---:|---|---|
+| 1 | LinkedIn | Per user form |
+| 2 | Naukri | Per user form |
+| 3 | Indeed | Per user form |
+| 4 | Glassdoor | Per user form |
+| 5 | Foundit | Per user form |
+| 6 | TimesJobs | Per user form |
+| 7 | Wellfound | Per user form |
+| 8 | Instahyre | Per user form |
+| 9 | Cutshort | Per user form |
+| 10 | Hirist.tech | Per user form |
+| 11 | YC Work at a Startup | Per user form |
 
 ---
 
 ## 4. International Job Application Workflow
 
-When the user asks to apply internationally, work through the table from top to bottom, one entry at a time. A full run targets **35 submitted applications**, with **five per row** across its listed portals. Global is a separate batch. The Gulf countries share one batch.
+When the user asks to apply internationally, work through the selected entries in order. **There are no default application counts** — always apply to the exact number per portal specified by the user in the **Job Apply** form. Global is a separate batch. The Gulf countries share one batch.
 
 | Country or region | Application target | Portals |
-|---|---:|---|
-| Global | 5 | LinkedIn, Indeed, Glassdoor |
-| Singapore | 5 | MyCareersFuture, JobStreet, JobsDB, FastJobs |
-| Malaysia | 5 | JobStreet Malaysia, Hiredly, Maukerja, Indeed Malaysia |
-| Indonesia | 5 | JobStreet Indonesia, Kalibrr |
-| Japan | 5 | LinkedIn, Wantedly, GaijinPot Jobs, Daijob, CareerCross, Japan Dev, TokyoDev |
-| Luxembourg | 5 | Jobs.lu, Moovijob, ADEM, EURES, LinkedIn |
-| Gulf countries (UAE, Saudi Arabia, Qatar, Kuwait, Oman, Bahrain) | 5 | Bayt, NaukriGulf, GulfTalent, LinkedIn, Indeed, Dubizzle Jobs (UAE), Qatar Living Jobs (Qatar) |
+|---|---|---|
+| Global | Per user form | LinkedIn, Indeed, Glassdoor |
+| Singapore | Per user form | MyCareersFuture, JobStreet, JobsDB, FastJobs |
+| Malaysia | Per user form | JobStreet Malaysia, Hiredly, Maukerja, Indeed Malaysia |
+| Indonesia | Per user form | JobStreet Indonesia, Kalibrr |
+| Japan | Per user form | LinkedIn, Wantedly, GaijinPot Jobs, Daijob, CareerCross, Japan Dev, TokyoDev |
+| Luxembourg | Per user form | Jobs.lu, Moovijob, ADEM, EURES, LinkedIn |
+| Gulf countries (UAE, Saudi Arabia, Qatar, Kuwait, Oman, Bahrain) | Per user form | Bayt, NaukriGulf, GulfTalent, LinkedIn, Indeed, Dubizzle Jobs (UAE), Qatar Living Jobs (Qatar) |
 
 ### Steps for each batch
 
@@ -59,7 +59,7 @@ When the user asks to apply internationally, work through the table from top to 
 3. For first-time signup, use **Continue with Google** with `mdahmed08061994@gmail.com`. Use `+91-9014008694` for phone fields. Use the existing account on return visits. If Google signup is unavailable or the portal rejects the phone number, report the blocker and continue with another listed portal where possible.
 4. Upload the résumé for the destination country to the portal profile or application form. Look for relevant roles such as Account Manager, Client Success Manager, Customer Success, and Relationship Manager. Check eligibility and look for visa sponsorship or relocation support where needed. Skip listings that request payment for an interview, visa, or job guarantee.
 5. Check the application tracker and portal history for duplicates. Submit eligible applications through jobs sourced from the listed portals, including employer career pages reached through those listings. Count each confirmed submission once, including across batches. Log each submission as `International Job` in Cloudflare D1 and the Google Sheet, as described in Section 1.
-6. Move to the next row after five confirmed submissions or after exhausting the viable listings and portals for the current row. Report the submitted count and any shortfall or blocker for each batch.
+6. Move to the next row after completing the user-specified count for the current row/portal or after exhausting the viable listings and portals for that entry. Report the requested vs. submitted count and any shortfall or blocker for each batch.
 
 ---
 
