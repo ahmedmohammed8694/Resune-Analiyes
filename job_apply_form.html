@@ -6,7 +6,7 @@
   <title>Job Apply Request Form</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
 </head>
-<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen py-6 px-3 sm:px-6">
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased py-4 px-3 sm:px-6">
   <div class="max-w-2xl mx-auto space-y-4">
 
     <!-- Form Header (Google Form Style) -->
@@ -132,7 +132,7 @@
       <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
         <button type="submit"
           class="px-6 py-2.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-medium hover:opacity-90 transition shadow-sm">
-          Generate Submission
+          Submit &amp; Copy Prompt
         </button>
         <button type="button" id="resetFormBtn"
           class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] underline">
@@ -162,11 +162,11 @@
       Indian: [
         "Naukri.com", "LinkedIn", "Indeed India", "Foundit (Monster India)",
         "Shine", "TimesJobs", "Instahyre", "Glassdoor", "Apna", "Cutshort",
-        "Hirist", "Wellfound"
+        "Hirist", "Wellfound", "Jobringer"
       ],
       International: [
         "LinkedIn", "Indeed", "Glassdoor", "Monster", "ZipRecruiter",
-        "Dice", "Reed", "SEEK", "Totaljobs", "Wellfound"
+        "Dice", "Reed", "SEEK", "Totaljobs", "Wellfound", "Jobringer"
       ]
     };
 
@@ -431,6 +431,22 @@
       outputText.textContent = lines.join("\n");
       outputCard.classList.remove("hidden");
       outputCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+      // Automatically copy to clipboard on submit so user only needs Ctrl+V -> Enter
+      try {
+        navigator.clipboard.writeText(outputText.textContent).then(() => {
+          copyStatus.textContent = "Copied automatically! Press Ctrl+V and Enter in chat to start applying.";
+          copyStatus.classList.remove("hidden");
+        }).catch(() => {
+          const r = document.createRange();
+          r.selectNodeContents(outputText);
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(r);
+          copyStatus.textContent = "Selected! Press Ctrl+C, then paste in chat to start applying.";
+          copyStatus.classList.remove("hidden");
+        });
+      } catch (err) {}
     });
 
     copyBtn.addEventListener("click", async () => {
