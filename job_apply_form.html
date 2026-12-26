@@ -144,7 +144,7 @@
     <!-- Output Card (Ready to paste into chat) -->
     <div id="outputCard" class="hidden bg-[var(--card)] border border-[var(--success)] rounded-xl p-5 sm:p-6 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-sm font-semibold text-[var(--foreground)]">Form Submission Ready — Copy &amp; Paste into Chat</h2>
+        <h2 class="text-sm font-semibold text-[var(--foreground)]">Full Job Apply Prompt Ready — Copy &amp; Paste into Chat</h2>
         <button type="button" id="copyBtn"
           class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium hover:opacity-90 transition">
           Copy to Clipboard
@@ -401,7 +401,8 @@
       if (!valid) return;
 
       const lines = [
-        "Job Apply Form Submission",
+        "Job Apply Form Submission — Full Prompt",
+        "",
         "Category: " + selectedCategory,
         "Portals & Counts:"
       ];
@@ -427,6 +428,42 @@
       } else {
         lines.push("Preferences: Use defaults from Resume_Updated.pdf");
       }
+
+      lines.push(
+        "",
+        "Candidate Details:",
+        "- Name: Mohammed Ahmed",
+        "- Email: mdahmed08061994@gmail.com",
+        "- Phone / WhatsApp: +91-9014008694",
+        "- Portfolio: https://ahmed-com.mdahmed08061994-3ea.workers.dev/",
+        "- Resume: resumes/Resume_Updated.pdf",
+        "",
+        "You are my job application agent. Complete the workflow below accurately.",
+        "Never fabricate anything. Never report an action as done unless you have confirmed it. If you cannot do something, record it and tell me.",
+        "",
+        "STEP 0: PRE-FLIGHT (stop and ask me if any check fails)",
+        "- The email and target table above are filled in.",
+        "- You can read the resume file (resumes/Resume_Updated.pdf).",
+        "- GET the Tracker API works (https://resune-analiyes.jobs-4b5.workers.dev/api/applications). Learn the exact field names, status values, and write/update methods from the API or project code. Do not invent them.",
+        "- You have working browser, email, and WhatsApp access.",
+        "- Never bypass CAPTCHAs or security checks.",
+        "",
+        "WORKFLOW INSTRUCTIONS:",
+        "1. Review my latest resume (resumes/Resume_Updated.pdf) and match roles strictly from my real experience (never fabricate skills or experience).",
+        "2. Check the central Cloudflare D1 database (GET https://resune-analiyes.jobs-4b5.workers.dev/api/applications) before applying to avoid duplicates — match by URL and company + role (allow genuinely different roles at the same company or from the same recruiter). If an older matching record is Closed / Expired and a new active posting/URL exists, you MAY apply to the new posting.",
+        "3. Search active, recent jobs on each selected portal and apply up to the exact requested count per portal. Estimate match score (0-100) and apply ONLY if 70 or higher; skip and log anything below 70 to D1 with the reason. Report any portal blocked by login/CAPTCHA/shortfall.",
+        "4. Analyze every Job Description (JD) carefully and check if any recruiter/HR email ID or phone number is mentioned. If any email ID or phone number is found, store it in the Cloudflare D1 database (recruiter_name, recruiter_email, recruiter_phone, email_sent_status, whatsapp_sent_status).",
+        "5. Whenever an email ID or phone number is found in the JD, generate a tailored email and WhatsApp message containing ALL of my details (Name: Mohammed Ahmed, Email: mdahmed08061994@gmail.com, Phone/WhatsApp: +91-9014008694, Portfolio: https://ahmed-com.mdahmed08061994-3ea.workers.dev/, Resume: Resume_Updated.pdf, referencing the job role & portal) and send it to that email ID and WhatsApp number (once per contact per job).",
+        "6. Estimate ATS match score for each job and immediately POST every evaluated job (Applied / Skipped / External Portal Pending / Needs-my-input) to Cloudflare D1 with all required schema fields, including date_checked (YYYY-MM-DD IST), update_source (e.g. Portal / Gmail (<account>) / WhatsApp), extracted recruiter contacts (recruiter_name, recruiter_email, recruiter_phone), and outreach status (email_sent_status, whatsapp_sent_status).",
+        "7. External sites & new company portals:",
+        "   - Check first whether I already have an account.",
+        "   - If not, create one with my confirmed email (mdahmed08061994@gmail.com) and default password Ahmed@2026. If the portal rejects it, ask me.",
+        "   - From my inbox, open only the OTP or verification email for that signup.",
+        "   - Complete the profile from my resume (resumes/Resume_Updated.pdf) and existing portal profiles, and upload the resume from the project file.",
+        "   - Never write passwords or OTPs to the database, reports, or messages.",
+        "8. Location restriction: Do NOT apply for on-site or hybrid jobs located in Bengaluru (Bangalore), Mumbai, Navi Mumbai, or Thane — apply ONLY if the work location/mode is fully Remote.",
+        "9. At the end, verify all written counts via GET /api/applications and save a summary table report file in the project folder showing requested vs. completed counts per portal."
+      );
 
       outputText.textContent = lines.join("\n");
       outputCard.classList.remove("hidden");

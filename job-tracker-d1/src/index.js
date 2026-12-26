@@ -51,8 +51,8 @@ export default {
           full_jd_summary, initial_ats_score, final_ats_score, resume_version_used, application_method,
           status, form_questions_answers, recruiter_name, recruiter_email, email_sent_status,
           recruiter_phone, whatsapp_sent_status, notes, portal_category,
-          batch_order, screening_qa_logs, country, application_data
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          batch_order, screening_qa_logs, country, application_data, date_checked, update_source
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(job_id_hash) DO UPDATE SET
           application_date=excluded.application_date,
           platform=excluded.platform,
@@ -78,6 +78,8 @@ export default {
           screening_qa_logs=excluded.screening_qa_logs,
           country=excluded.country,
           application_data=excluded.application_data,
+          date_checked=CASE WHEN excluded.date_checked != '' THEN excluded.date_checked ELSE applications.date_checked END,
+          update_source=CASE WHEN excluded.update_source != '' THEN excluded.update_source ELSE applications.update_source END,
           updated_at=datetime('now')`;
         const res = await env.DB.prepare(stmt).bind(
           hash,
@@ -104,7 +106,9 @@ export default {
           Number(body.batch_order || 0),
           body.screening_qa_logs || "",
           derivedCountry,
-          body.application_data || ""
+          body.application_data || "",
+          body.date_checked || "",
+          body.update_source || body.source || ""
         ).run();
         return json({ ok: true, id: res.meta?.last_row_id, job_id_hash: hash }, 201);
       }
@@ -118,7 +122,8 @@ export default {
           "full_jd_summary", "initial_ats_score", "final_ats_score", "resume_version_used",
           "application_method", "status", "form_questions_answers", "recruiter_name",
           "recruiter_email", "email_sent_status", "recruiter_phone", "whatsapp_sent_status",
-          "notes", "portal_category", "batch_order", "screening_qa_logs", "country", "application_data"
+          "notes", "portal_category", "batch_order", "screening_qa_logs", "country", "application_data",
+          "date_checked", "update_source"
         ];
         const sets = [];
         const vals = [];
@@ -303,7 +308,9 @@ function enrichRow(r) {
     country: (r.country || "").trim() || inferCountry(r),
     batch_order: Number(r.batch_order || 0),
     screening_qa_logs: r.screening_qa_logs || "",
-    application_data: r.application_data || ""
+    application_data: r.application_data || "",
+    date_checked: r.date_checked || "",
+    update_source: r.update_source || ""
   };
 }
 
@@ -662,6 +669,8 @@ const HTML_APP = `<!DOCTYPE html>
             <th>Resume_Version_Used</th>
             <th>Application_Method</th>
             <th>Status</th>
+            <th>Date_Checked</th>
+            <th>Update_Source</th>
             <th>Form_Questions_&amp;_Answers</th>
             <th>Recruiter_Name</th>
             <th>Recruiter_Email</th>
@@ -706,7 +715,9 @@ const HTML_APP = `<!DOCTYPE html>
       <div><label>Application_Date</label><input id="mDate" type="date" /></div>
       <div><label>portal_category</label><select id="mMarket"><option value="Indian Job">Indian Job</option><option value="International Job">International Job</option></select></div>
       <div><label>Platform</label><input id="mPlatform" /></div>
-      <div><label>Status</label><select id="mStatus"><option>Applied</option><option>External Portal Pending</option><option>Interview</option><option>Rejected</option></select></div>
+      <div><label>Status</label><select id="mStatus"><option>Applied</option><option>Skipped</option><option>Under Review</option><option>Shortlisted</option><option>Interview</option><option>Action Required</option><option>Needs-my-input</option><option>Closed / Expired</option><option>External Portal Pending</option><option>Rejected</option></select></div>
+      <div><label>Date_Checked</label><input id="mDateChecked" type="date" /></div>
+      <div><label>Update_Source</label><input id="mUpdateSource" placeholder="Portal / Gmail (account)" /></div>
       <div><label>Company_Name</label><input id="mCompany" /></div>
       <div><label>Job_Title</label><input id="mTitle" /></div>
       <div><label>Location</label><input id="mLocation" /></div>
@@ -1044,6 +1055,8 @@ function renderTable() {
       <td>\${esc(r.resume_version_used)}</td>
       <td>\${esc(r.application_method)}</td>
       <td><span class="pill pill-status">\${esc(r.status)}</span></td>
+      <td>\${esc(r.date_checked)}</td>
+      <td>\${esc(r.update_source)}</td>
       <td class="wrap-cell">\${esc(r.form_questions_answers)}</td>
       <td>\${esc(r.recruiter_name)}</td>
       <td>\${esc(r.recruiter_email)}</td>
@@ -1068,6 +1081,8 @@ function openModal(id) {
   document.getElementById('mMarket').value = r.portal_category || 'Indian Job';
   document.getElementById('mPlatform').value = r.platform || '';
   document.getElementById('mStatus').value = r.status || 'Applied';
+  document.getElementById('mDateChecked').value = r.date_checked || '';
+  document.getElementById('mUpdateSource').value = r.update_source || '';
   document.getElementById('mCompany').value = r.company_name || '';
   document.getElementById('mTitle').value = r.job_title || '';
   document.getElementById('mLocation').value = r.location || '';
@@ -1101,6 +1116,8 @@ async function saveModal() {
     portal_category: document.getElementById('mMarket').value,
     platform: document.getElementById('mPlatform').value,
     status: document.getElementById('mStatus').value,
+    date_checked: document.getElementById('mDateChecked').value,
+    update_source: document.getElementById('mUpdateSource').value,
     company_name: document.getElementById('mCompany').value,
     job_title: document.getElementById('mTitle').value,
     location: document.getElementById('mLocation').value,

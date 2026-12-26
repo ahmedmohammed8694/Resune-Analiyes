@@ -26,6 +26,8 @@ CREATE TABLE applications (
   screening_qa_logs TEXT DEFAULT '',
   country TEXT DEFAULT '',
   application_data TEXT DEFAULT '',
+  date_checked TEXT DEFAULT '',
+  update_source TEXT DEFAULT '',
   created_at TEXT DEFAULT (datetime('now')),
   updated_at TEXT DEFAULT (datetime('now'))
 );
